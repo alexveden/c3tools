@@ -58,6 +58,7 @@ struct AstTypeDef
     AstNode* attributes;
     AstDoc* docs;
     AstNode* ftype;  // field or function return type
+    uint src_line;
 }
 
 struct AstTypeDefEnumerable
@@ -255,6 +256,7 @@ fn Ast parse(
                 case FN:
                     node_fn = &Ast.parse_function;
                     node = self.@allc_add(AstCallable, &current_module.decls, &self.lexer.token);
+                    ((AstTypeDef*)node).src_line = self.lexer.token.row;
                     ((AstCallable*)node).docs = docstring;
                 case IMPORT:
                     node_fn = &Ast.parse_import;
@@ -270,12 +272,14 @@ fn Ast parse(
                     node = self.@allc_add(
                         AstTypeDefEnumerable, &current_module.decls, &self.lexer.token
                     );
+                    ((AstTypeDef*)node).src_line = self.lexer.token.row;
                     ((AstTypeDefEnumerable*)node).docs = docstring;
                 case INTERFACE:
                     node_fn = &Ast.parse_interface;
                     node = self.@allc_add(
                         AstTypeDefInterface, &current_module.decls, &self.lexer.token
                     );
+                    ((AstTypeDef*)node).src_line = self.lexer.token.row;
                     ((AstTypeDefInterface*)node).docs = docstring;
                 case STRUCT:
                 case UNION:
@@ -284,20 +288,24 @@ fn Ast parse(
                     node = self.@allc_add(
                         AstTypeDefStructural, &current_module.decls, &self.lexer.token
                     );
+                    ((AstTypeDef*)node).src_line = self.lexer.token.row;
                     ((AstTypeDefStructural*)node).docs = docstring;
                 case DEF:
                 case DISTINCT:
                     node_fn = &Ast.parse_typedef;
                     node = self.@allc_add(AstTypeDef, &current_module.decls, &self.lexer.token);
+                    ((AstTypeDef*)node).src_line = self.lexer.token.row;
                     ((AstTypeDef*)node).docs = docstring;
                 case CONST:
                     node_fn = &Ast.parse_constants;
                     node = self.@allc_add(AstTypeDef, &current_module.decls, &self.lexer.token);
+                    ((AstTypeDef*)node).src_line = self.lexer.token.row;
                     ((AstTypeDef*)node).docs = docstring;
                 case TYPE_IDENT:
                 case TLOCAL:
                     node_fn = &Ast.parse_global_var;
                     node = self.@allc_add(AstTypeDef, &current_module.decls, &self.lexer.token);
+                    ((AstTypeDef*)node).src_line = self.lexer.token.row;
                     ((AstTypeDef*)node).docs = docstring;
                 default:
                     continue LOOP;

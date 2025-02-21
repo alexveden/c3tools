@@ -204,6 +204,7 @@ fn void test_node() {
     test::ne(m, null);
 
     test::eq(func.type, TokenType.FN);
+    test::eq(func.src_line, 2);
     test::eq(ast.@node_join(func.name, contents), "test_node");
     test::eq(ast.@node_join(func.ftype, contents), "void");
     test::eq(func.params, null);
@@ -662,6 +663,7 @@ macro MyFoo.@test_macro(self) {
     test::ne(func, null);
 
     test::eq(func.type, TokenType.MACRO);
+    test::eq(func.src_line, 2);
     test::eq(ast.@node_join(func.ftype, contents), "");
     test::eq(ast.@node_join(func.name, contents), "MyFoo,@test_macro");
 
@@ -963,6 +965,7 @@ enum Foo {
 
     test::eq(enum_type.type, TokenType.ENUM);
     test::eq(enum_type.value, "Foo");
+    test::eq(enum_type.src_line, 2);
 
     test::eq(ast.@node_len(enum_type.values), 3);
     AstNode* eval;
@@ -1106,6 +1109,7 @@ fault SomeFault @local @if(env::FOO)
 
     test::eq(enum_type.type, TokenType.FAULT);
     test::eq(enum_type.value, "SomeFault");
+    test::eq(enum_type.src_line, 2);
 
     test::eq(ast.@node_join(enum_type.attributes, contents), "@local,@if(env::FOO)");
 
@@ -1154,6 +1158,7 @@ interface NodeI @local {
 
     test::eq(ifc_type.type, TokenType.INTERFACE);
     test::eq(ifc_type.value, "NodeI");
+    test::eq(ifc_type.src_line, 2);
 
     test::eq(ast.@node_join(ifc_type.attributes, contents), "@local");
 
@@ -1304,6 +1309,7 @@ struct MyStruct @local {
 
     test::eq(struct_type.type, TokenType.STRUCT);
     test::eq(struct_type.value, "MyStruct");
+    test::eq(struct_type.src_line, 3);
 
     test::eq(ast.@node_join(struct_type.attributes, contents), "@local");
     test::eq(ast.@node_join(struct_type.docs, contents), "<* docs ");
@@ -1784,6 +1790,7 @@ union MyUnion @local {
 
     test::eq(struct_type.type, TokenType.UNION);
     test::eq(struct_type.value, "MyUnion");
+    test::eq(struct_type.src_line, 2);
 
     test::eq(ast.@node_join(struct_type.attributes, contents), "@local");
     test::eq(ast.@node_join(struct_type.docs, contents), "");
@@ -1903,6 +1910,7 @@ bitstruct MyBit @local : char
 
     test::eq(struct_type.type, TokenType.BITSTRUCT);
     test::eq(struct_type.value, "MyBit");
+    test::eq(struct_type.src_line, 2);
 
     test::eq(ast.@node_join(struct_type.attributes, contents), "@local");
     test::eq(ast.@node_join(struct_type.docs, contents), "");
@@ -2008,6 +2016,7 @@ def Int32 = int;
 
     test::eq(struct_type.type, TokenType.DEF);
     test::eq(struct_type.value, "Int32");
+    test::eq(struct_type.src_line, 3);
 
     test::eq(ast.@node_join(struct_type.attributes, contents), "");
     test::eq(ast.@node_join(struct_type.docs, contents), "<*def doc");
@@ -2145,6 +2154,7 @@ distinct Int32 = int;
 
     test::eq(struct_type.type, TokenType.DISTINCT);
     test::eq(struct_type.value, "Int32");
+    test::eq(struct_type.src_line, 3);
 
     test::eq(ast.@node_join(struct_type.attributes, contents), "");
     test::eq(ast.@node_join(struct_type.docs, contents), "<*def doc");
@@ -2179,6 +2189,7 @@ const Int32 A_FOO_BAR = 123;
 
     test::eq(struct_type.type, TokenType.CONST);
     test::eq(struct_type.value, "A_FOO_BAR");
+    test::eq(struct_type.src_line, 3);
 
     test::eq(ast.@node_join(struct_type.attributes, contents), "");
     test::eq(ast.@node_join(struct_type.docs, contents), "<*def doc");
@@ -2409,6 +2420,7 @@ int global_int @local @bar("foo") = 2;
 
     test::eq(var_type.type, TokenType.TYPE_IDENT);
     test::eq(var_type.value, "global_int");
+    test::eq(var_type.src_line, 3);
 
     test::eq(ast.@node_join(var_type.attributes, contents), `@local,@bar("foo")`);
     test::eq(ast.@node_join(var_type.docs, contents), "<*def doc");
@@ -2443,6 +2455,7 @@ tlocal int global_int @local @bar("foo") = 2;
 
     test::eq(var_type.type, TokenType.TYPE_IDENT);
     test::eq(var_type.value, "global_int");
+    test::eq(var_type.src_line, 3);
 
     test::eq(ast.@node_join(var_type.attributes, contents), `@local,@bar("foo")`);
     test::eq(ast.@node_join(var_type.docs, contents), "<*def doc");
@@ -2545,6 +2558,7 @@ List(<MyType>) global_int @local @bar("foo");
 
     test::eq(var_type.type, TokenType.TYPE_IDENT);
     test::eq(var_type.value, "global_int");
+    test::eq(var_type.src_line, 3);
 
     test::eq(ast.@node_join(var_type.attributes, contents), `@local,@bar("foo")`);
     test::eq(ast.@node_join(var_type.docs, contents), "<*def doc");
