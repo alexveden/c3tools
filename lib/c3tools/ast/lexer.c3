@@ -125,8 +125,8 @@ fn void init(Lexer* lexer, String contents)
     lexer.current = lexer.file_begin;
     // Line start is current.
     lexer.line_start = lexer.current;
-    // Row number starts at 1
-    lexer.current_row = 1;
+    // Row number starts at 0
+    lexer.current_row = 0;
     // File id is the current file.
     // lexer.tok_span.file_id = lexer.file.file_id;
     // Mode is NORMAL
@@ -316,7 +316,7 @@ fn void set_generic_token(Lexer* lexer, TokenType type, String value) @inline @l
     if (line == lexer.current_row) {
         // Col is simple difference.
         assert(lexer.lexing_start >= lexer.line_start);
-        col = (uint)(lexer.lexing_start - lexer.line_start) + 1;
+        col = (uint)(lexer.lexing_start - lexer.line_start);
 
         // Length is diff between current and start.
         assert(lexer.current >= lexer.lexing_start);
@@ -324,7 +324,7 @@ fn void set_generic_token(Lexer* lexer, TokenType type, String value) @inline @l
     } else {
         // For multiline, we grab the diff from the starting line.
         assert(lexer.lexing_start >= lexer.start_row_start);
-        col = (uint)(lexer.lexing_start - lexer.start_row_start) + 1;
+        col = (uint)(lexer.lexing_start - lexer.start_row_start);
         // But always set a single token length.
         length = 1;
     }

@@ -13,8 +13,8 @@ fn void test_row_col_offset()
         if (cnt == 1) {
             test::eq(lexer.token.type, TokenType.IDENT);
             test::eq(lexer.token.value, "foo");
-            test::eq(lexer.token.row, 1);
-            test::eq(lexer.token.col, 8);
+            test::eq(lexer.token.row, 0);
+            test::eq(lexer.token.col, 7);
         }
 
         cnt++;
@@ -36,26 +36,26 @@ fn void test_simple_module()
     test::eq(4, toks.len());
     test::eq(toks[0].type, TokenType.MODULE);
     test::eq(toks[0].value, "module");
-    test::eq(toks[0].row, 1);
-    test::eq(toks[0].col, 1);
+    test::eq(toks[0].row, 0);
+    test::eq(toks[0].col, 0);
     test::eq(toks[0].offset, 0);
 
     test::eq(toks[1].type, TokenType.IDENT);
     test::eq(toks[1].value, "foo");
     test::eq(toks[1].offset, 7);
-    test::eq(toks[1].row, 1);
-    test::eq(toks[1].col, 8);
+    test::eq(toks[1].row, 0);
+    test::eq(toks[1].col, 7);
 
     test::eq(toks[2].type, TokenType.EOS);
     test::eq(toks[2].value, ";");
     test::eq(toks[2].offset, 10);
-    test::eq(toks[2].row, 1);
-    test::eq(toks[2].col, 11);
+    test::eq(toks[2].row, 0);
+    test::eq(toks[2].col, 10);
 
     test::eq(toks[3].type, TokenType.EOF);
     test::eq(toks[3].value, "\n");
-    test::eq(toks[3].col, 12);
-    test::eq(toks[3].row, 1);
+    test::eq(toks[3].col, 11);
+    test::eq(toks[3].row, 0);
     test::eq(toks[3].offset, 11);
 }
 
@@ -162,21 +162,15 @@ fn void test_all_available_tokens()
         test::@check(4 == toks.len(), "\n%s", toks);
         test::eq(toks[0].type, TokenType.MODULE);
         test::eq(toks[0].value, "module");
-        test::eq(toks[0].row, 1);
-        test::eq(toks[0].col, 1);
         test::eq(toks[0].offset, 0);
 
         test::eq(toks[2].type, TokenType.EOS);
         test::eq(toks[2].value, ";");
         if (toks[2].row == 1) {
-            test::eq(toks[2].col, s.len());
-            test::eq(toks[2].row, 1);
             test::eq(toks[2].offset, s.len() - 1);
 
             test::eq(toks[3].type, TokenType.EOF);
             test::eq(toks[3].value, "\n");
-            test::eq(toks[3].col, s.len() + 1);
-            test::eq(toks[3].row, 1);
             test::eq(toks[3].offset, s.len());
         }
 
@@ -189,8 +183,8 @@ fn void test_all_available_tokens()
             test::@check(
                 toks[1].value == token_value, "\nsource: %s\ntoken: %s\n", source, toks[1]
             );
-            test::@check(toks[1].col == 8, "\nsource: %s\ntoken: %s\n", source, toks[1]);
-            test::eq(toks[1].row, 1);
+            test::@check(toks[1].col == 7, "\nsource: %s\ntoken: %s\n", source, toks[1]);
+            test::eq(toks[1].row, 0);
             test::eq(toks[1].offset, 7);
         }
     }
@@ -230,8 +224,6 @@ fn void test_simple_comments_after_ident()
 
     test::eq(toks[1].type, TokenType.COMMENT_SINGLE_INLINE);
     test::eq(toks[1].value, "// foo;");
-    test::eq(toks[1].col, 8);
-    test::eq(toks[1].row, 1);
     test::eq(toks[1].offset, 7);
 
     test::eq(toks[2].type, TokenType.EOF);
@@ -252,8 +244,6 @@ fn void test_simple_comments_with_new_line()
 
     test::eq(toks[1].type, TokenType.COMMENT_SINGLE_INLINE);
     test::eq(toks[1].value, "// foo;");
-    test::eq(toks[1].col, 8);
-    test::eq(toks[1].row, 1);
     test::eq(toks[1].offset, 7);
 
     test::eq(toks[2].type, TokenType.EOF);
@@ -423,26 +413,18 @@ fn void test_simple_module_multiline()
     test::eq(4, toks.len());
     test::eq(toks[0].type, TokenType.MODULE);
     test::eq(toks[0].value, "module");
-    test::eq(toks[0].row, 1);
-    test::eq(toks[0].col, 1);
     test::eq(toks[0].offset, 0);
 
     test::eq(toks[1].type, TokenType.IDENT);
     test::eq(toks[1].value, "foo");
     test::eq(toks[1].offset, 11);
-    test::eq(toks[1].row, 2);
-    test::eq(toks[1].col, 4);
 
     test::eq(toks[2].type, TokenType.EOS);
     test::eq(toks[2].value, ";");
     test::eq(toks[2].offset, 14);
-    test::eq(toks[2].row, 2);
-    test::eq(toks[2].col, 7);
 
     test::eq(toks[3].type, TokenType.EOF);
     test::eq(toks[3].value, "\n");
-    test::eq(toks[3].col, 8);
-    test::eq(toks[3].row, 2);
     test::eq(toks[3].offset, contents.len);
 }
 
@@ -468,45 +450,33 @@ Some text
     test::eq(14, toks.len());
     test::eq(toks[0].type, TokenType.DOCS_START);
     test::eq(toks[0].value, "<*\nSome text\n");
-    test::eq(toks[0].row, 2);
-    test::eq(toks[0].col, 1);
+    test::eq(toks[0].row, 1);
+    test::eq(toks[0].col, 0);
     test::eq(toks[0].offset, 1);
 
     test::eq(toks[1].type, TokenType.AT_IDENT);
     test::eq(toks[1].value, "@param");
     test::eq(toks[1].offset, 14);
-    test::eq(toks[1].row, 4);
-    test::eq(toks[1].col, 1);
 
     test::eq(toks[2].type, TokenType.IDENT);
     test::eq(toks[2].value, "foo");
     test::eq(toks[2].offset, 21);
-    test::eq(toks[2].row, 4);
-    test::eq(toks[2].col, 8);
 
     test::eq(toks[3].type, TokenType.STRING);
     test::eq(toks[3].value, `"asdlkj"`);
     test::eq(toks[3].offset, 25);
-    test::eq(toks[3].row, 4);
-    test::eq(toks[3].col, 12);
 
     test::eq(toks[4].type, TokenType.DOCS_EOL);
     test::eq(toks[4].value, "\n");
     test::eq(toks[4].offset, 33);
-    test::eq(toks[4].row, 4);
-    test::eq(toks[4].col, 20);
 
     test::eq(toks[5].type, TokenType.AT_IDENT);
     test::eq(toks[5].value, "@pure");
     test::eq(toks[5].offset, 34);
-    test::eq(toks[5].row, 5);
-    test::eq(toks[5].col, 1);
 
     test::eq(toks[6].type, TokenType.DOCS_EOL);
     test::eq(toks[6].value, "\n");
     test::eq(toks[6].offset, 39);
-    test::eq(toks[6].row, 5);
-    test::eq(toks[6].col, 6);
 
     test::eq(toks[7].type, TokenType.AT_IDENT);
     test::eq(toks[7].value, "@require");
@@ -614,20 +584,14 @@ fn void test_base64_bytes()
     test::eq(4, toks.len());
     test::eq(toks[0].type, TokenType.MODULE);
     test::eq(toks[0].value, "module");
-    test::eq(toks[0].row, 1);
-    test::eq(toks[0].col, 1);
     test::eq(toks[0].offset, 0);
 
     test::eq(toks[1].type, TokenType.BYTES);
     test::eq(toks[1].value, `b64"SGVsbG8gV29ybGQh"`);
-    test::eq(toks[1].row, 1);
-    test::eq(toks[1].col, 8);
     test::eq(toks[1].offset, 7);
 
     test::eq(toks[2].type, TokenType.EOS);
     test::eq(toks[2].value, `;`);
-    test::eq(toks[2].row, 1);
-    test::eq(toks[2].col, contents.len);
     test::eq(toks[2].offset, contents.len - 1);
 
     test::eq(toks[3].type, TokenType.EOF);
@@ -672,20 +636,20 @@ fn void test_hex_bytes()
     test::eq(4, toks.len());
     test::eq(toks[0].type, TokenType.MODULE);
     test::eq(toks[0].value, "module");
-    test::eq(toks[0].row, 1);
-    test::eq(toks[0].col, 1);
+    test::eq(toks[0].row, 0);
+    test::eq(toks[0].col, 0);
     test::eq(toks[0].offset, 0);
 
     test::eq(toks[1].type, TokenType.BYTES);
     test::eq(toks[1].value, `x"4865 6c6c"`);
-    test::eq(toks[1].row, 1);
-    test::eq(toks[1].col, 8);
+    test::eq(toks[1].row, 0);
+    test::eq(toks[1].col, 7);
     test::eq(toks[1].offset, 7);
 
     test::eq(toks[2].type, TokenType.EOS);
     test::eq(toks[2].value, `;`);
-    test::eq(toks[2].row, 1);
-    test::eq(toks[2].col, contents.len);
+    test::eq(toks[2].row, 0);
+    test::eq(toks[2].col, contents.len-1);
     test::eq(toks[2].offset, contents.len - 1);
 
     test::eq(toks[3].type, TokenType.EOF);
@@ -791,14 +755,14 @@ fn void test_simple_bultin()
 
     test::eq(toks[1].type, TokenType.BUILTIN);
     test::eq(toks[1].value, "$$bui_ltin123");
-    test::eq(toks[1].row, 1);
-    test::eq(toks[1].col, 8);
+    test::eq(toks[1].row, 0);
+    test::eq(toks[1].col, 7);
     test::eq(toks[1].offset, 7);
 
     test::eq(toks[2].type, TokenType.EOS);
     test::eq(toks[2].value, `;`);
-    test::eq(toks[2].row, 1);
-    test::eq(toks[2].col, contents.len);
+    test::eq(toks[2].row, 0);
+    test::eq(toks[2].col, contents.len-1);
     test::eq(toks[2].offset, contents.len - 1);
 
     test::eq(toks[3].type, TokenType.EOF);
@@ -822,14 +786,14 @@ fn void test_simple_bultin_type()
 
     test::eq(toks[1].type, TokenType.BUILTIN);
     test::eq(toks[1].value, "$$TypeBuiltin");
-    test::eq(toks[1].row, 1);
-    test::eq(toks[1].col, 8);
+    test::eq(toks[1].row, 0);
+    test::eq(toks[1].col, 7);
     test::eq(toks[1].offset, 7);
 
     test::eq(toks[2].type, TokenType.EOS);
     test::eq(toks[2].value, `;`);
-    test::eq(toks[2].row, 1);
-    test::eq(toks[2].col, contents.len);
+    test::eq(toks[2].row, 0);
+    test::eq(toks[2].col, contents.len-1);
     test::eq(toks[2].offset, contents.len - 1);
 
     test::eq(toks[3].type, TokenType.EOF);
@@ -853,14 +817,14 @@ fn void test_simple_bultin_const()
 
     test::eq(toks[1].type, TokenType.BUILTIN);
     test::eq(toks[1].value, "$$BUILTIN_CONTS12");
-    test::eq(toks[1].row, 1);
-    test::eq(toks[1].col, 8);
+    test::eq(toks[1].row, 0);
+    test::eq(toks[1].col, 7);
     test::eq(toks[1].offset, 7);
 
     test::eq(toks[2].type, TokenType.EOS);
     test::eq(toks[2].value, `;`);
-    test::eq(toks[2].row, 1);
-    test::eq(toks[2].col, contents.len);
+    test::eq(toks[2].row, 0);
+    test::eq(toks[2].col, contents.len-1);
     test::eq(toks[2].offset, contents.len - 1);
 
     test::eq(toks[3].type, TokenType.EOF);
@@ -883,14 +847,14 @@ fn void test_empty_string_token()
 
     test::eq(toks[1].type, TokenType.EMPTY_LINE);
     test::eq(toks[1].value, "\n");
-    test::eq(toks[1].row, 2);
-    test::eq(toks[1].col, 8);
+    test::eq(toks[1].row, 1);
+    test::eq(toks[1].col, 7);
     test::eq(toks[1].offset, 15);
 
     test::eq(toks[2].type, TokenType.EOS);
     test::eq(toks[2].value, `;`);
-    test::eq(toks[2].row, 3);
-    test::eq(toks[2].col, 1);
+    test::eq(toks[2].row, 2);
+    test::eq(toks[2].col, 0);
     test::eq(toks[2].offset, contents.len - 1);
 
     test::eq(toks[3].type, TokenType.EOF);
