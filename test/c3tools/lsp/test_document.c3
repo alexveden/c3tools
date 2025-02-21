@@ -146,14 +146,15 @@ fn int add(int a, int b) {
 
     DocumentContext* ctx = doc.find_context(cur)!!;
     test::ne(ctx, null);
+    test::eq(ctx.location, PositionLocation.GLOBAL);
     test::eq(ctx.local_sym.len(), 2);
     test::eq(ctx.local_sym[0].symbol, "foo");
-    test::ne(ctx.local_sym[0].type_def, null);
+    test::ne(ctx.local_sym[0].type.decl, null);
     test::eq(ctx.local_sym[0].kind, SymbolKind.GLOBAL_VAR);
     test::eq(ctx.local_sym[0].pos.line, 1);
 
     test::eq(ctx.local_sym[1].symbol, "global_int");
-    test::ne(ctx.local_sym[1].type_def, null);
+    test::ne(ctx.local_sym[1].type.decl, null);
     test::eq(ctx.local_sym[1].kind, SymbolKind.GLOBAL_VAR);
     test::eq(ctx.local_sym[1].pos.line, 2);
 }
@@ -166,9 +167,8 @@ fn void test_document_context_func()
         `
 module test::c3tools::lsp_test_mod1;
 fn int add(int a, int b) @local {
-    return a + b;
+    re|turn a + b;
 }
-|
     `
     );
     defer src.free();
@@ -179,9 +179,9 @@ fn int add(int a, int b) @local {
 
     DocumentContext* ctx = doc.find_context(cur)!!;
     test::ne(ctx, null);
-    test::eq(ctx.local_sym.len(), 1);
+    test::eq(ctx.local_sym.len(), 3);
     test::eq(ctx.local_sym[0].symbol, "add");
-    test::ne(ctx.local_sym[0].type_def, null);
+    test::ne(ctx.local_sym[0].type.decl, null);
     test::eq(ctx.local_sym[0].kind, SymbolKind.CALLABLE);
     test::eq(ctx.local_sym[0].pos.line, 1);
 }
@@ -194,9 +194,8 @@ fn void test_document_context_macro()
         `
 module test::c3tools::lsp_test_mod1;
 macro int add(int a, int b) @local {
-    return a + b;
+    ret|urn a + b;
 }
-|
     `
     );
     defer src.free();
@@ -207,9 +206,9 @@ macro int add(int a, int b) @local {
 
     DocumentContext* ctx = doc.find_context(cur)!!;
     test::ne(ctx, null);
-    test::eq(ctx.local_sym.len(), 1);
+    test::eq(ctx.local_sym.len(), 3);
     test::eq(ctx.local_sym[0].symbol, "add");
-    test::ne(ctx.local_sym[0].type_def, null);
+    test::ne(ctx.local_sym[0].type.decl, null);
     test::eq(ctx.local_sym[0].kind, SymbolKind.CALLABLE);
     test::eq(ctx.local_sym[0].pos.line, 1);
 }
@@ -234,9 +233,10 @@ struct Foo @local {
 
     DocumentContext* ctx = doc.find_context(cur)!!;
     test::ne(ctx, null);
+    test::eq(ctx.location, PositionLocation.GLOBAL);
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "Foo");
-    test::ne(ctx.local_sym[0].type_def, null);
+    test::ne(ctx.local_sym[0].type.decl, null);
     test::eq(ctx.local_sym[0].kind, SymbolKind.TYPE);
     test::eq(ctx.local_sym[0].pos.line, 1);
 }
@@ -263,7 +263,7 @@ enum Foo @local {
     test::ne(ctx, null);
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "Foo");
-    test::ne(ctx.local_sym[0].type_def, null);
+    test::ne(ctx.local_sym[0].type.decl, null);
     test::eq(ctx.local_sym[0].kind, SymbolKind.TYPE);
     test::eq(ctx.local_sym[0].pos.line, 1);
 }
@@ -289,7 +289,7 @@ fault Foo @local {
     test::ne(ctx, null);
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "Foo");
-    test::ne(ctx.local_sym[0].type_def, null);
+    test::ne(ctx.local_sym[0].type.decl, null);
     test::eq(ctx.local_sym[0].kind, SymbolKind.TYPE);
     test::eq(ctx.local_sym[0].pos.line, 1);
 }
@@ -315,7 +315,7 @@ interface Foo @local {
     test::ne(ctx, null);
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "Foo");
-    test::ne(ctx.local_sym[0].type_def, null);
+    test::ne(ctx.local_sym[0].type.decl, null);
     test::eq(ctx.local_sym[0].kind, SymbolKind.TYPE);
     test::eq(ctx.local_sym[0].pos.line, 1);
 }
@@ -341,7 +341,7 @@ union Foo @local {
     test::ne(ctx, null);
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "Foo");
-    test::ne(ctx.local_sym[0].type_def, null);
+    test::ne(ctx.local_sym[0].type.decl, null);
     test::eq(ctx.local_sym[0].kind, SymbolKind.TYPE);
     test::eq(ctx.local_sym[0].pos.line, 1);
 }
@@ -367,7 +367,7 @@ bitstruct Foo @local {
     test::ne(ctx, null);
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "Foo");
-    test::ne(ctx.local_sym[0].type_def, null);
+    test::ne(ctx.local_sym[0].type.decl, null);
     test::eq(ctx.local_sym[0].kind, SymbolKind.TYPE);
     test::eq(ctx.local_sym[0].pos.line, 1);
 }
@@ -392,7 +392,7 @@ def Foo @local = int;
     test::ne(ctx, null);
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "Foo");
-    test::ne(ctx.local_sym[0].type_def, null);
+    test::ne(ctx.local_sym[0].type.decl, null);
     test::eq(ctx.local_sym[0].kind, SymbolKind.TYPE);
     test::eq(ctx.local_sym[0].pos.line, 1);
 }
@@ -417,7 +417,7 @@ distinct Foo @local = int;
     test::ne(ctx, null);
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "Foo");
-    test::ne(ctx.local_sym[0].type_def, null);
+    test::ne(ctx.local_sym[0].type.decl, null);
     test::eq(ctx.local_sym[0].kind, SymbolKind.TYPE);
     test::eq(ctx.local_sym[0].pos.line, 1);
 }
@@ -442,7 +442,120 @@ const FOO_CONST @local = 1;
     test::ne(ctx, null);
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "FOO_CONST");
-    test::ne(ctx.local_sym[0].type_def, null);
+    test::ne(ctx.local_sym[0].type.decl, null);
     test::eq(ctx.local_sym[0].kind, SymbolKind.CONSTANT);
     test::eq(ctx.local_sym[0].pos.line, 1);
+}
+
+fn void test_document_context_only_local_included()
+{
+    test::@setup(state.setup_fn, state.teardown_fn);
+
+    DString src = dstring::new(
+        `
+module test::c3tools::lsp_test_mod1;
+tlocal int foo @private = 2;
+int global_int = 2;
+fn int add(int a, int b) {
+    return a + b;
+}
+|
+    `
+    );
+    defer src.free();
+
+    Position cur = resolve_src_pos(src);
+    Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
+    defer doc.close();
+
+    DocumentContext* ctx = doc.find_context(cur)!!;
+    test::ne(ctx, null);
+    test::eq(ctx.local_sym.len(), 0);
+}
+
+fn void test_document_context_inside_function()
+{
+    test::@setup(state.setup_fn, state.teardown_fn);
+
+    DString src = dstring::new(
+        `
+module test::c3tools::lsp_test_mod1;
+int global_int @local = 2;
+fn int add(int a, int b) @local {
+    ret|urn a + b;
+}
+
+    `
+    );
+    defer src.free();
+
+    Position cur = resolve_src_pos(src);
+    Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
+    defer doc.close();
+
+    DocumentContext* ctx = doc.find_context(cur)!!;
+    test::ne(ctx, null);
+    test::eq(ctx.location, PositionLocation.LOCAL);
+    test::eq(ctx.local_sym.len(), 4);
+
+    test::eq(ctx.local_sym[0].symbol, "global_int");
+    test::ne(ctx.local_sym[0].type.decl, null);
+    test::eq(ctx.local_sym[0].kind, SymbolKind.GLOBAL_VAR);
+    test::eq(ctx.local_sym[0].pos.line, 1);
+
+    test::eq(ctx.local_sym[1].symbol, "add");
+    test::ne(ctx.local_sym[1].type.decl, null);
+    test::eq(ctx.local_sym[1].kind, SymbolKind.CALLABLE);
+    test::eq(ctx.local_sym[1].pos.line, 2);
+
+    test::eq(ctx.local_sym[2].symbol, "a");
+    test::ne(ctx.local_sym[2].type.param, null);
+    test::eq(ctx.local_sym[2].kind, SymbolKind.PARAM);
+    test::eq(ctx.local_sym[2].pos.line, 2);
+
+    test::eq(ctx.local_sym[3].symbol, "b");
+    test::ne(ctx.local_sym[3].type.param, null);
+    test::eq(ctx.local_sym[3].kind, SymbolKind.PARAM);
+    test::eq(ctx.local_sym[3].pos.line, 2);
+}
+
+fn void test_document_context_inside_global_func()
+{
+    test::@setup(state.setup_fn, state.teardown_fn);
+
+    DString src = dstring::new(
+        `
+module test::c3tools::lsp_test_mod1;
+int global_int @local = 2;
+fn int add(int a, int b) {
+    ret|urn a + b;
+}
+
+    `
+    );
+    defer src.free();
+
+    Position cur = resolve_src_pos(src);
+    Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
+    defer doc.close();
+
+    DocumentContext* ctx = doc.find_context(cur)!!;
+    test::ne(ctx, null);
+    test::eq(ctx.location, PositionLocation.LOCAL);
+    test::eq(ctx.local_sym.len(), 3);
+
+    test::eq(ctx.local_sym[0].symbol, "global_int");
+    test::ne(ctx.local_sym[0].type.decl, null);
+    test::eq(ctx.local_sym[0].kind, SymbolKind.GLOBAL_VAR);
+    test::eq(ctx.local_sym[0].pos.line, 1);
+
+    test::eq(ctx.local_sym[1].symbol, "a");
+    test::ne(ctx.local_sym[1].type.param, null);
+    test::eq(ctx.local_sym[1].kind, SymbolKind.PARAM);
+    test::eq(ctx.local_sym[1].pos.line, 2);
+
+    test::eq(ctx.local_sym[2].symbol, "b");
+    test::ne(ctx.local_sym[2].type.param, null);
+    test::eq(ctx.local_sym[2].kind, SymbolKind.PARAM);
+    test::eq(ctx.local_sym[2].pos.line, 2);
 }

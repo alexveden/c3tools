@@ -12,7 +12,7 @@ enum SymbolKind
     CALLABLE,  // standalone some_fn() / @some_macro
     LOCAL_VAR,  // local_i
     GLOBAL_VAR,  // global scope variable
-    ARGUMENT,  // function argument
+    PARAM,  // function argument
     CONSTANT,  // FOO_BAR (may be owned by enum or fault)
     ENUM,  // MyEnum.BAR / MyFault.ANOTHER
     STRUCT,  // struct Name
@@ -20,6 +20,13 @@ enum SymbolKind
     GENERIC, // generic type List(<int>)
     ARRAY,  // array or List or other collection of items
     BUILTIN, // represents builtin type/func/const/keyword
+}
+
+enum PositionLocation {
+    NA,  // unknown
+    GLOBAL,  // global file scope
+    DECL,  // inside type definition, struct/enum/... scope or fn/macro signature
+    LOCAL, // inside function scope
 }
 
 struct Position
