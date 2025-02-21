@@ -24,22 +24,22 @@ enum SymbolKind
 
 struct Position
 {
-    uint l;
-    uint c;
+    uint line;
+    uint col;
 }
 
 struct Range
 {
     struct start
     {
-        uint l;
-        uint c;
+        uint line;
+        uint col;
     }
 
     struct end
     {
-        uint l;
-        uint c;
+        uint line;
+        uint col;
     }
 }
 

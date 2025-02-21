@@ -1,5 +1,6 @@
 module c3tools::lsp;
 import c3tools::ast;
+import std::io;
 import std::collections::list;
 import std::collections::map;
 
@@ -26,13 +27,24 @@ struct Document
     DynamicArenaAllocator _allocator;
 }
 
-struct DocumentContext {
-    AstTypeDef* type;
-    int expr_type; // assignment, call, typedef
-    SymbolKind kind;
-    String symbol;
+struct DocumentContext
+{
+    Range cursor;
+    uint cursor_offset;  // offset in bytes from the start
+    int expr_type;  // assignment, call, typedef
+
+    //Collection of symbols for open document, from the beginning to the cursor
+    List(<DocumentLocalSymbol>) local_sym;
 }
 
+struct DocumentLocalSymbol
+{
+    String symbol;
+    SymbolKind kind;
+    AstTypeDef* type_def;  // set for decls, otherwise null
+    String type_str;  // set for local vars, otherwise ""
+    Position pos; // definition position in the doc
+}
 
 fn Document Document.new_open(String uri, String full_source, LspProject* proj) @operator(construct)
 {
@@ -54,6 +66,80 @@ fn Document Document.new_open(String uri, String full_source, LspProject* proj) 
     self.source.append(full_source);
 
     return self;
+}
+
+<*
+ Finds context around current cursor position
+
+ @param pos "cursor position from LSP request (row,col - zero based)"
+ @param allc "memory allocator, default = temp()"
+*>
+fn DocumentContext*! Document.find_context(&self, Position pos, Allocator allc = allocator::temp())
+{
+    uint line = pos.line + 1;
+    AstModule* mod = null;
+
+
+    for (AstModule* m = self.ast.modules; m != null; m = (AstModule*)self.ast.modules.next) {
+        if (m.next != null && ((AstModule*)m.next).src_line <= line) {
+            // finds a module for this line, inside a file
+            continue;
+        }
+
+        mod = m;
+        break;
+    }
+
+    assert(mod, "TODO: handle module not found");
+    DocumentContext* ctx = allc.acquire(DocumentContext.sizeof, ZERO)!!;
+    ctx.local_sym.new_init(allocator: allc);
+
+    for(AstTypeDef* decl = mod.decls; decl != null; decl = (AstTypeDef*)decl.next) {
+        bool is_local = false;
+        for(AstNode* attr = decl.attributes; attr != null; attr = decl.next) {
+            if (attr.value == "@local") {
+                is_local = true;
+                break;
+            }
+        }
+        if (!is_local) continue;
+        if (decl.src_line > line) break;          
+
+        assert(decl.src_line > 0);
+
+        DocumentLocalSymbol sym = {
+            .symbol = decl.value,
+            .type_def = decl,
+            .pos = {decl.src_line - 1, 0},
+        };
+        switch (decl.type) {
+            case FN:
+            case MACRO:
+                sym.kind = SymbolKind.CALLABLE;
+            case ENUM:
+            case FAULT:
+            case INTERFACE:
+            case STRUCT:
+            case UNION:
+            case BITSTRUCT:
+            case DEF:
+            case DISTINCT:
+                sym.kind = SymbolKind.TYPE;
+            case CONST:
+                sym.kind = SymbolKind.CONSTANT;
+            case TYPE_IDENT:
+            case TLOCAL:
+                sym.kind = SymbolKind.GLOBAL_VAR; 
+            default: 
+                sym.kind = SymbolKind.NA; 
+
+        }
+        ctx.local_sym.push(sym);
+
+    }
+
+    
+    return ctx;
 }
 
 fn void! Document.save(&self, String full_sourse)

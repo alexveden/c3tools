@@ -3,7 +3,7 @@ import c3tools::lsp;
 
 fn Position resolve_src_pos(DString src) @private
 {
-    assert(src[0] == '\n', "ensure that test src code starts with new line");
+    assert(src[0] == '\n', "ensure that test src code starts with new line, for convenience");
     int lpos = -1;
     int cpos = -1;
 
@@ -29,7 +29,7 @@ fn Position resolve_src_pos(DString src) @private
         src.append(tmp);
     };
     assert(lpos >= 0 && cpos >= 0, "| cursor place was not found");
-    return Position { .l = lpos, .c = cpos };
+    return Position { lpos, cpos };
 }
 
 module test::c3tools::lsp::document @test;
@@ -92,8 +92,8 @@ fn int add(int a, int b) {
     test::eq(true, src.str_view().contains("|"));
     Position cur = resolve_src_pos(src);
     test::eq(false, src.str_view().contains("|"));
-    test::eq(cur.l, 0);
-    test::eq(cur.c, 1);
+    test::eq(cur.line, 0);
+    test::eq(cur.col, 1);
 
     Document doc = Document.new_open("file://test.c3", src.str_view(), &state.lsp.proj);
     defer doc.close();
@@ -120,8 +120,8 @@ fn int add(int a, int b) {
     test::eq(true, src.str_view().contains("|"));
     Position cur = resolve_src_pos(src);
     test::eq(false, src.str_view().contains("|"));
-    test::eq(cur.l, 1);
-    test::eq(cur.c, 5);
+    test::eq(cur.line, 1);
+    test::eq(cur.col, 5);
 }
 
 fn void test_document_context()
@@ -130,8 +130,9 @@ fn void test_document_context()
 
     DString src = dstring::new(
         `
-m|odule test::c3tools::lsp_test_mod1;
-int global_int @local = 2;
+module test::c3tools::lsp_test_mod1;
+tlocal int foo @local = 2;
+int gl|obal_int @local = 2;
 fn int add(int a, int b) {
     return a + b;
 }
@@ -140,7 +141,308 @@ fn int add(int a, int b) {
     defer src.free();
 
     Position cur = resolve_src_pos(src);
-    Document doc = Document.new_open("file://test.c3", src.str_view(), &state.lsp.proj);
+    Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
     defer doc.close();
 
+    DocumentContext* ctx = doc.find_context(cur)!!;
+    test::ne(ctx, null);
+    test::eq(ctx.local_sym.len(), 2);
+    test::eq(ctx.local_sym[0].symbol, "foo");
+    test::ne(ctx.local_sym[0].type_def, null);
+    test::eq(ctx.local_sym[0].kind, SymbolKind.GLOBAL_VAR);
+    test::eq(ctx.local_sym[0].pos.line, 1);
+
+    test::eq(ctx.local_sym[1].symbol, "global_int");
+    test::ne(ctx.local_sym[1].type_def, null);
+    test::eq(ctx.local_sym[1].kind, SymbolKind.GLOBAL_VAR);
+    test::eq(ctx.local_sym[1].pos.line, 2);
+}
+
+fn void test_document_context_func()
+{
+    test::@setup(state.setup_fn, state.teardown_fn);
+
+    DString src = dstring::new(
+        `
+module test::c3tools::lsp_test_mod1;
+fn int add(int a, int b) @local {
+    return a + b;
+}
+|
+    `
+    );
+    defer src.free();
+
+    Position cur = resolve_src_pos(src);
+    Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
+    defer doc.close();
+
+    DocumentContext* ctx = doc.find_context(cur)!!;
+    test::ne(ctx, null);
+    test::eq(ctx.local_sym.len(), 1);
+    test::eq(ctx.local_sym[0].symbol, "add");
+    test::ne(ctx.local_sym[0].type_def, null);
+    test::eq(ctx.local_sym[0].kind, SymbolKind.CALLABLE);
+    test::eq(ctx.local_sym[0].pos.line, 1);
+}
+
+fn void test_document_context_macro()
+{
+    test::@setup(state.setup_fn, state.teardown_fn);
+
+    DString src = dstring::new(
+        `
+module test::c3tools::lsp_test_mod1;
+macro int add(int a, int b) @local {
+    return a + b;
+}
+|
+    `
+    );
+    defer src.free();
+
+    Position cur = resolve_src_pos(src);
+    Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
+    defer doc.close();
+
+    DocumentContext* ctx = doc.find_context(cur)!!;
+    test::ne(ctx, null);
+    test::eq(ctx.local_sym.len(), 1);
+    test::eq(ctx.local_sym[0].symbol, "add");
+    test::ne(ctx.local_sym[0].type_def, null);
+    test::eq(ctx.local_sym[0].kind, SymbolKind.CALLABLE);
+    test::eq(ctx.local_sym[0].pos.line, 1);
+}
+
+fn void test_document_context_struct()
+{
+    test::@setup(state.setup_fn, state.teardown_fn);
+
+    DString src = dstring::new(
+        `
+module test::c3tools::lsp_test_mod1;
+struct Foo @local {
+}
+|
+    `
+    );
+    defer src.free();
+
+    Position cur = resolve_src_pos(src);
+    Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
+    defer doc.close();
+
+    DocumentContext* ctx = doc.find_context(cur)!!;
+    test::ne(ctx, null);
+    test::eq(ctx.local_sym.len(), 1);
+    test::eq(ctx.local_sym[0].symbol, "Foo");
+    test::ne(ctx.local_sym[0].type_def, null);
+    test::eq(ctx.local_sym[0].kind, SymbolKind.TYPE);
+    test::eq(ctx.local_sym[0].pos.line, 1);
+}
+
+fn void test_document_context_enum()
+{
+    test::@setup(state.setup_fn, state.teardown_fn);
+
+    DString src = dstring::new(
+        `
+module test::c3tools::lsp_test_mod1;
+enum Foo @local {
+}
+|
+    `
+    );
+    defer src.free();
+
+    Position cur = resolve_src_pos(src);
+    Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
+    defer doc.close();
+
+    DocumentContext* ctx = doc.find_context(cur)!!;
+    test::ne(ctx, null);
+    test::eq(ctx.local_sym.len(), 1);
+    test::eq(ctx.local_sym[0].symbol, "Foo");
+    test::ne(ctx.local_sym[0].type_def, null);
+    test::eq(ctx.local_sym[0].kind, SymbolKind.TYPE);
+    test::eq(ctx.local_sym[0].pos.line, 1);
+}
+fn void test_document_context_fault()
+{
+    test::@setup(state.setup_fn, state.teardown_fn);
+
+    DString src = dstring::new(
+        `
+module test::c3tools::lsp_test_mod1;
+fault Foo @local {
+}
+|
+    `
+    );
+    defer src.free();
+
+    Position cur = resolve_src_pos(src);
+    Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
+    defer doc.close();
+
+    DocumentContext* ctx = doc.find_context(cur)!!;
+    test::ne(ctx, null);
+    test::eq(ctx.local_sym.len(), 1);
+    test::eq(ctx.local_sym[0].symbol, "Foo");
+    test::ne(ctx.local_sym[0].type_def, null);
+    test::eq(ctx.local_sym[0].kind, SymbolKind.TYPE);
+    test::eq(ctx.local_sym[0].pos.line, 1);
+}
+fn void test_document_context_interface()
+{
+    test::@setup(state.setup_fn, state.teardown_fn);
+
+    DString src = dstring::new(
+        `
+module test::c3tools::lsp_test_mod1;
+interface Foo @local {
+}
+|
+    `
+    );
+    defer src.free();
+
+    Position cur = resolve_src_pos(src);
+    Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
+    defer doc.close();
+
+    DocumentContext* ctx = doc.find_context(cur)!!;
+    test::ne(ctx, null);
+    test::eq(ctx.local_sym.len(), 1);
+    test::eq(ctx.local_sym[0].symbol, "Foo");
+    test::ne(ctx.local_sym[0].type_def, null);
+    test::eq(ctx.local_sym[0].kind, SymbolKind.TYPE);
+    test::eq(ctx.local_sym[0].pos.line, 1);
+}
+fn void test_document_context_union()
+{
+    test::@setup(state.setup_fn, state.teardown_fn);
+
+    DString src = dstring::new(
+        `
+module test::c3tools::lsp_test_mod1;
+union Foo @local {
+}
+|
+    `
+    );
+    defer src.free();
+
+    Position cur = resolve_src_pos(src);
+    Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
+    defer doc.close();
+
+    DocumentContext* ctx = doc.find_context(cur)!!;
+    test::ne(ctx, null);
+    test::eq(ctx.local_sym.len(), 1);
+    test::eq(ctx.local_sym[0].symbol, "Foo");
+    test::ne(ctx.local_sym[0].type_def, null);
+    test::eq(ctx.local_sym[0].kind, SymbolKind.TYPE);
+    test::eq(ctx.local_sym[0].pos.line, 1);
+}
+fn void test_document_context_bitstruct()
+{
+    test::@setup(state.setup_fn, state.teardown_fn);
+
+    DString src = dstring::new(
+        `
+module test::c3tools::lsp_test_mod1;
+bitstruct Foo @local {
+}
+|
+    `
+    );
+    defer src.free();
+
+    Position cur = resolve_src_pos(src);
+    Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
+    defer doc.close();
+
+    DocumentContext* ctx = doc.find_context(cur)!!;
+    test::ne(ctx, null);
+    test::eq(ctx.local_sym.len(), 1);
+    test::eq(ctx.local_sym[0].symbol, "Foo");
+    test::ne(ctx.local_sym[0].type_def, null);
+    test::eq(ctx.local_sym[0].kind, SymbolKind.TYPE);
+    test::eq(ctx.local_sym[0].pos.line, 1);
+}
+fn void test_document_context_def()
+{
+    test::@setup(state.setup_fn, state.teardown_fn);
+
+    DString src = dstring::new(
+        `
+module test::c3tools::lsp_test_mod1;
+def Foo @local = int;
+|
+    `
+    );
+    defer src.free();
+
+    Position cur = resolve_src_pos(src);
+    Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
+    defer doc.close();
+
+    DocumentContext* ctx = doc.find_context(cur)!!;
+    test::ne(ctx, null);
+    test::eq(ctx.local_sym.len(), 1);
+    test::eq(ctx.local_sym[0].symbol, "Foo");
+    test::ne(ctx.local_sym[0].type_def, null);
+    test::eq(ctx.local_sym[0].kind, SymbolKind.TYPE);
+    test::eq(ctx.local_sym[0].pos.line, 1);
+}
+fn void test_document_context_distinct()
+{
+    test::@setup(state.setup_fn, state.teardown_fn);
+
+    DString src = dstring::new(
+        `
+module test::c3tools::lsp_test_mod1;
+distinct Foo @local = int;
+|
+    `
+    );
+    defer src.free();
+
+    Position cur = resolve_src_pos(src);
+    Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
+    defer doc.close();
+
+    DocumentContext* ctx = doc.find_context(cur)!!;
+    test::ne(ctx, null);
+    test::eq(ctx.local_sym.len(), 1);
+    test::eq(ctx.local_sym[0].symbol, "Foo");
+    test::ne(ctx.local_sym[0].type_def, null);
+    test::eq(ctx.local_sym[0].kind, SymbolKind.TYPE);
+    test::eq(ctx.local_sym[0].pos.line, 1);
+}
+fn void test_document_context_const()
+{
+    test::@setup(state.setup_fn, state.teardown_fn);
+
+    DString src = dstring::new(
+        `
+module test::c3tools::lsp_test_mod1;
+const FOO_CONST @local = 1;
+|
+    `
+    );
+    defer src.free();
+
+    Position cur = resolve_src_pos(src);
+    Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
+    defer doc.close();
+
+    DocumentContext* ctx = doc.find_context(cur)!!;
+    test::ne(ctx, null);
+    test::eq(ctx.local_sym.len(), 1);
+    test::eq(ctx.local_sym[0].symbol, "FOO_CONST");
+    test::ne(ctx.local_sym[0].type_def, null);
+    test::eq(ctx.local_sym[0].kind, SymbolKind.CONSTANT);
+    test::eq(ctx.local_sym[0].pos.line, 1);
 }
