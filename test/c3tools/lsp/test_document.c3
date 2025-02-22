@@ -144,7 +144,7 @@ fn int add(int a, int b) {
     Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
     defer doc.close();
 
-    DocumentContext* ctx = doc.find_context(cur)!!;
+    PositionContext* ctx = doc.find_context(cur)!!;
     test::ne(ctx, null);
     test::eq(ctx.location, PositionLocation.GLOBAL);
     test::eq(ctx.local_sym.len(), 2);
@@ -177,7 +177,7 @@ fn int add(int a, int b) @local {
     Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
     defer doc.close();
 
-    DocumentContext* ctx = doc.find_context(cur)!!;
+    PositionContext* ctx = doc.find_context(cur)!!;
     test::ne(ctx, null);
     test::eq(ctx.local_sym.len(), 3);
     test::eq(ctx.local_sym[0].symbol, "add");
@@ -204,7 +204,7 @@ macro int add(int a, int b) @local {
     Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
     defer doc.close();
 
-    DocumentContext* ctx = doc.find_context(cur)!!;
+    PositionContext* ctx = doc.find_context(cur)!!;
     test::ne(ctx, null);
     test::eq(ctx.local_sym.len(), 3);
     test::eq(ctx.local_sym[0].symbol, "add");
@@ -231,7 +231,7 @@ struct Foo @local {
     Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
     defer doc.close();
 
-    DocumentContext* ctx = doc.find_context(cur)!!;
+    PositionContext* ctx = doc.find_context(cur)!!;
     test::ne(ctx, null);
     test::eq(ctx.location, PositionLocation.GLOBAL);
     test::eq(ctx.local_sym.len(), 1);
@@ -259,7 +259,7 @@ enum Foo @local {
     Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
     defer doc.close();
 
-    DocumentContext* ctx = doc.find_context(cur)!!;
+    PositionContext* ctx = doc.find_context(cur)!!;
     test::ne(ctx, null);
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "Foo");
@@ -285,7 +285,7 @@ fault Foo @local {
     Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
     defer doc.close();
 
-    DocumentContext* ctx = doc.find_context(cur)!!;
+    PositionContext* ctx = doc.find_context(cur)!!;
     test::ne(ctx, null);
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "Foo");
@@ -311,7 +311,7 @@ interface Foo @local {
     Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
     defer doc.close();
 
-    DocumentContext* ctx = doc.find_context(cur)!!;
+    PositionContext* ctx = doc.find_context(cur)!!;
     test::ne(ctx, null);
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "Foo");
@@ -337,7 +337,7 @@ union Foo @local {
     Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
     defer doc.close();
 
-    DocumentContext* ctx = doc.find_context(cur)!!;
+    PositionContext* ctx = doc.find_context(cur)!!;
     test::ne(ctx, null);
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "Foo");
@@ -363,7 +363,7 @@ bitstruct Foo @local {
     Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
     defer doc.close();
 
-    DocumentContext* ctx = doc.find_context(cur)!!;
+    PositionContext* ctx = doc.find_context(cur)!!;
     test::ne(ctx, null);
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "Foo");
@@ -388,7 +388,7 @@ def Foo @local = int;
     Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
     defer doc.close();
 
-    DocumentContext* ctx = doc.find_context(cur)!!;
+    PositionContext* ctx = doc.find_context(cur)!!;
     test::ne(ctx, null);
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "Foo");
@@ -413,7 +413,7 @@ distinct Foo @local = int;
     Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
     defer doc.close();
 
-    DocumentContext* ctx = doc.find_context(cur)!!;
+    PositionContext* ctx = doc.find_context(cur)!!;
     test::ne(ctx, null);
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "Foo");
@@ -438,7 +438,7 @@ const FOO_CONST @local = 1;
     Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
     defer doc.close();
 
-    DocumentContext* ctx = doc.find_context(cur)!!;
+    PositionContext* ctx = doc.find_context(cur)!!;
     test::ne(ctx, null);
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "FOO_CONST");
@@ -468,7 +468,7 @@ fn int add(int a, int b) {
     Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
     defer doc.close();
 
-    DocumentContext* ctx = doc.find_context(cur)!!;
+    PositionContext* ctx = doc.find_context(cur)!!;
     test::ne(ctx, null);
     test::eq(ctx.local_sym.len(), 0);
 }
@@ -493,7 +493,7 @@ fn int add(int a, int b) @local {
     Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
     defer doc.close();
 
-    DocumentContext* ctx = doc.find_context(cur)!!;
+    PositionContext* ctx = doc.find_context(cur)!!;
     test::ne(ctx, null);
     test::eq(ctx.location, PositionLocation.LOCAL);
     test::eq(ctx.local_sym.len(), 4);
@@ -539,10 +539,52 @@ fn int add(int a, int b) {
     Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
     defer doc.close();
 
-    DocumentContext* ctx = doc.find_context(cur)!!;
+    PositionContext* ctx = doc.find_context(cur)!!;
     test::ne(ctx, null);
     test::eq(ctx.location, PositionLocation.LOCAL);
     test::eq(ctx.local_sym.len(), 3);
+
+    test::eq(ctx.local_sym[0].symbol, "global_int");
+    test::ne(ctx.local_sym[0].type.decl, null);
+    test::eq(ctx.local_sym[0].kind, SymbolKind.GLOBAL_VAR);
+    test::eq(ctx.local_sym[0].pos.line, 1);
+
+    test::eq(ctx.local_sym[1].symbol, "a");
+    test::ne(ctx.local_sym[1].type.param, null);
+    test::eq(ctx.local_sym[1].kind, SymbolKind.PARAM);
+    test::eq(ctx.local_sym[1].pos.line, 2);
+
+    test::eq(ctx.local_sym[2].symbol, "b");
+    test::ne(ctx.local_sym[2].type.param, null);
+    test::eq(ctx.local_sym[2].kind, SymbolKind.PARAM);
+    test::eq(ctx.local_sym[2].pos.line, 2);
+}
+
+fn void test_document_context_func_local_variable()
+{
+    test::@setup(state.setup_fn, state.teardown_fn);
+
+    DString src = dstring::new(
+        `
+module test::c3tools::lsp_test_mod1;
+int global_int @local = 2;
+fn int add(int a, int b) {
+    int z = 2;
+    ret|urn a + b;
+}
+
+    `
+    );
+    defer src.free();
+
+    Position cur = resolve_src_pos(src);
+    Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
+    defer doc.close();
+
+    PositionContext* ctx = doc.find_context(cur)!!;
+    test::ne(ctx, null);
+    test::eq(ctx.location, PositionLocation.LOCAL);
+    test::eq(ctx.local_sym.len(), 4);
 
     test::eq(ctx.local_sym[0].symbol, "global_int");
     test::ne(ctx.local_sym[0].type.decl, null);

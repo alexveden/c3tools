@@ -145,10 +145,10 @@ fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* fu
     NodeParserState state;
     lexer::init(&lexer, code_chunk);
 
-    io::printfn("cursor at: row: %s col: %s", self.cursor.line, self.cursor.col);
+    // io::printfn("cursor at: row: %s col: %s", self.cursor.line, self.cursor.col);
     while LOOP: (lexer.next_token()) {
         Token* t = &lexer.token;
-        io::printfn("token: %s row: %s col: %s", t.value, t.row, t.col);
+        // io::printfn("token: %s row: %s col: %s", t.value, t.row, t.col);
 
         if (self.decl_scope_found_pos(t)) {
             // We have found the cursor position, we will retain current state
