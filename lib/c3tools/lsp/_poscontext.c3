@@ -188,7 +188,6 @@ fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* fu
                         // => function
                         unreachable("TODO");
                     default:
-                        t.print();
                         break;
                 }
                 break;
@@ -196,6 +195,7 @@ fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* fu
                 // NOTE: this is a space before any first token
                 if (self.is_variable_decl(t)) {
                     log::trace("Local variable found");
+                    log::trace("%s", self.tokens);
                     nextcase STATE: state.transition(TYPE_IDENT);
                 }
                 switch (t.type) {
@@ -205,6 +205,8 @@ fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* fu
                         // scope exit, remove all variable of this scope
                         self.pop_local_symbols(state.scope_depth);
                         break;
+                    case IF:
+                        nextcase STATE: state.transition(DO);
                     default:
                         break;
                 }
@@ -215,7 +217,21 @@ fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* fu
                     case EOS:
                         self.push_local_symbols(state.scope_depth);
                         self.tokens.clear();
-                        state.transition(TYPE_IDENT);
+                        state.transition(SCOPE);
+                    default:
+                        break;
+                }
+            case DO: // code flow parsing for scope
+                switch (t.type) {
+                    case LBRACE:
+                        self.tokens.clear();
+                        state.transition(SCOPE);
+                    case RBRACE:
+                        // scope exit, remove all variable of this scope
+                        self.pop_local_symbols(state.scope_depth);
+                        nextcase;
+                    case EOS:
+                        state.transition(SCOPE);
                     default:
                         break;
                 }
