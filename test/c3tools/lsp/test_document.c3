@@ -669,3 +669,65 @@ fn int add() {
     test::eq(ctx.local_sym[5].type.str, "$MyType");
     test::eq(ctx.local_sym[5].pos.line, 8);
 }
+
+fn void test_scope_context()
+{
+    test::@setup(state.setup_fn, state.teardown_fn);
+
+    DString src = dstring::new(
+        `
+module test::c3tools::lsp_test_mod1;
+int global_int @local = 2;
+fn int add(int a, int b) {
+    int z|oo = 2;
+    return a + b;
+}
+
+    `
+    );
+    defer src.free();
+
+    Position cur = resolve_src_pos(src);
+    Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
+    defer doc.close();
+
+    PositionContext* ctx = doc.find_context(cur)!!;
+    test::ne(ctx, null);
+    test::eq(ctx.location, PositionLocation.LOCAL);
+    test::eq(ctx.local_sym.len(), 3);
+    test::eq(ctx.tokens.len(), 2);
+    test::eq(ctx.tokens[0].value, "int");
+    test::eq(ctx.tokens[1].value, "zoo");
+}
+
+fn void test_scope_context_call()
+{
+    test::@setup(state.setup_fn, state.teardown_fn);
+
+    DString src = dstring::new(
+        `
+module test::c3tools::lsp_test_mod1;
+int global_int @local = 2;
+fn int add(int a, int b) {
+    int zoo = a|dd(2,4);
+    return a + b;
+}
+
+    `
+    );
+    defer src.free();
+
+    Position cur = resolve_src_pos(src);
+    Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
+    defer doc.close();
+
+    PositionContext* ctx = doc.find_context(cur)!!;
+    test::ne(ctx, null);
+    test::eq(ctx.location, PositionLocation.LOCAL);
+    test::eq(ctx.local_sym.len(), 3);
+    test::eq(ctx.tokens.len(), 4);
+    test::eq(ctx.tokens[0].value, "int");
+    test::eq(ctx.tokens[1].value, "zoo");
+    test::eq(ctx.tokens[2].value, "=");
+    test::eq(ctx.tokens[3].value, "add");
+}

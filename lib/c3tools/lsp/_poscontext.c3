@@ -64,7 +64,7 @@ macro PositionContext.push_local_symbols(&self, uint current_scope_depth)
                             .type.str = (String)(tstart.value.ptr)[:t.value.ptr - tstart.value.ptr - 1],
                             .scope_depth = current_scope_depth,
                             .pos = {
-                                .line = t.row + self.scope_line,
+                                .line = t.row,
                                 .col = t.col
                             },
                             .kind = SymbolKind.LOCAL_VAR,
@@ -134,8 +134,11 @@ macro bool PositionContext.decl_scope_found_pos(&self, Token* t)
 {
     assert(self.cursor.line >= self.scope_line);
 
-    if (t.row >= self.cursor.line - self.scope_line) {
-        if (t.row == self.cursor.line - self.scope_line) {
+    // restore original source code line
+    t.row += self.scope_line;
+
+    if (t.row >= self.cursor.line) {
+        if (t.row == self.cursor.line) {
             return t.col > self.cursor.col;
         } else {
             return true;
@@ -147,19 +150,16 @@ macro bool PositionContext.decl_scope_found_pos(&self, Token* t)
 fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* func) @private
 {
     log::trace("Checking function scope: %s", func.value);
-    String code_chunk = source[func.istart .. func.iend];
-    self.location = PositionLocation.DECL;
-
     Lexer lexer;
     NodeParserState state;
+    String code_chunk = source[func.istart .. func.iend];
     lexer::init(&lexer, code_chunk);
 
     self.decl_scope_enter(func);
+    self.location = PositionLocation.DECL;
 
-    // io::printfn("cursor at: row: %s col: %s", self.cursor.line, self.cursor.col);
     while LOOP: (lexer.next_token()) {
         Token* t = &lexer.token;
-        // io::printfn("token: %s row: %s col: %s", t.value, t.row, t.col);
 
         if (self.decl_scope_found_pos(t)) {
             // We have found the cursor position, we will retain current state
@@ -213,7 +213,6 @@ fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* fu
                 // possible variable definition
                 switch (t.type) {
                     case EOS:
-                        io::printfn("TYPE_IDENT");
                         self.push_local_symbols(state.scope_depth);
                         self.tokens.clear();
                         state.transition(TYPE_IDENT);
