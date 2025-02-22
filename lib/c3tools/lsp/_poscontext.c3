@@ -1,0 +1,212 @@
+module c3tools::lsp;
+import c3tools::ast;
+import std::io;
+import std::collections::list;
+import std::collections::map;
+
+struct PositionContext
+{
+    Position cursor;
+    PositionLocation location;  // GLOBAL, LOCAL, DECL
+    AstTypeDef* decl;  // pointer to decl type context, or null
+    uint scope_line;
+
+    //Collection of symbols for open document, from the beginning to the cursor
+    List(<DocumentLocalSymbol>) local_sym;
+
+    // Statement tokens around cursor ( typically from last '{' or ';' )
+    List(<Token>) tokens;
+}
+
+struct DocumentLocalSymbol
+{
+    Position pos;  // definition position in the doc
+    String symbol;
+    SymbolKind kind;
+    uint scope_depth;
+    union type
+    {
+        AstTypeDef* decl;  // set for decls, otherwise null
+        String str;  // set for local vars, otherwise ""
+        AstCallableParam* param;  // function parameter
+    }
+}
+
+macro PositionContext.pop_local_symbols(&self, uint scope_depth)
+{
+    while (self.local_sym.len() > 0 && self.local_sym[^1].scope_depth > scope_depth) {
+        self.local_sym.remove_last();
+    }
+}
+
+macro PositionContext.push_local_symbols(&self, uint current_scope_depth)
+{
+    if (self.tokens.len() == 0) return;
+    if (!self.is_variable_decl(&self.tokens[0])) return;
+
+    NodeParserState state;
+    foreach (i, &t : self.tokens) {
+        switch STATE: (state.check(t)) {
+            case INVALID_TOKEN:
+                nextcase STATE: state.transition(TYPE_IDENT);
+            case TYPE_IDENT:
+                // checking generic assignment
+                // int a = ...
+                // var $a = ...
+                if (state.scope_depth == 0 && (t.type == IDENT || t.type == CT_IDENT)) {
+                    DocumentLocalSymbol _sym = {
+                        .symbol = t.value,
+                        .type.str = "foo",
+                        .scope_depth = current_scope_depth,
+                        .pos = {
+                            .line = t.row,
+                            .col = 0
+                        },
+                        .kind = SymbolKind.LOCAL_VAR,
+                    };
+                    self.local_sym.push(_sym);
+
+                }
+            default:
+                unreachable();
+
+        }
+    }
+}
+
+macro PositionContext.push_params_symbols(&self, AstCallable* func)
+{
+    for (AstCallableParam* p = func.params; p != null; p = (AstCallableParam*)p.next) {
+        DocumentLocalSymbol _sym = {
+            .symbol = p.value,
+            .type.param = p,
+            .scope_depth = 1,
+            .pos = {
+                .line = func.src_line,
+                .col = 0
+            },
+            .kind = SymbolKind.PARAM,
+        };
+        self.local_sym.push(_sym);
+    }
+}
+
+macro bool PositionContext.is_variable_decl(&self, Token* t)
+{
+    switch (t.type) {
+        case TYPE_IDENT:
+            return true;
+        default:
+            return false;
+    }
+}
+
+<*
+ Enters type/fn scope, at given position. Returns true - is inside {} scope otherwise false when declation part.
+*>
+macro void PositionContext.decl_scope_enter(&self, AstTypeDef* decl)
+{
+    assert(decl.src_line <= self.cursor.line);
+    self.scope_line = decl.src_line;
+}
+
+<*
+ Exits from scope, if it didn't match the cursor position
+*>
+macro PositionContext.decl_scope_exit(&self)
+{
+    self.scope_line = 0;
+    // clear all non local symbols
+    self.pop_local_symbols(0);
+}
+
+macro bool PositionContext.decl_scope_found_pos(&self, Token* t)
+{
+    assert(self.cursor.line >= self.scope_line);
+
+    if (t.row >= self.cursor.line - self.scope_line) {
+        if (t.row == self.cursor.line - self.scope_line) {
+            return t.col > self.cursor.col;
+        } else {
+            return true;
+        }
+    }
+    return false;
+}
+
+fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* func) @private
+{
+    String code_chunk = source[func.istart .. func.iend];
+    assert(code_chunk.starts_with("fn ") || code_chunk.starts_with("macro "), "fn/macro expected");
+
+    self.location = PositionLocation.DECL;
+
+    Lexer lexer;
+    NodeParserState state;
+    lexer::init(&lexer, code_chunk);
+
+    io::printfn("cursor at: row: %s col: %s", self.cursor.line, self.cursor.col);
+    while LOOP: (lexer.next_token()) {
+        Token* t = &lexer.token;
+        io::printfn("token: %s row: %s col: %s", t.value, t.row, t.col);
+
+        if (self.decl_scope_found_pos(t)) {
+            // We have found the cursor position, we will retain current state
+            return;
+        }
+
+        switch STATE: (state.check(t)) {
+            case INVALID_TOKEN:  // initial state
+                assert(t.type == FN || t.type == MACRO);
+                nextcase STATE: state.transition(VAR);
+            case VAR:  // general function declaration
+                switch (t.type) {
+                    case LBRACE:
+                        if (state.scope_depth == 1 && state.last_token == RPAREN) {
+                            self.location = PositionLocation.LOCAL;
+                            self.push_params_symbols(func);
+                            nextcase STATE: state.transition(SCOPE);
+                        }
+                    case IMPLIES:
+                        // => function
+                        unreachable("TODO");
+                    default:
+                        break;
+                }
+                break;
+            case SCOPE:  // general function scope
+                // NOTE: this is a space before any first token
+                if (self.is_variable_decl(t)) {
+                    io::printfn("TYPE_IDENT enter");
+                    nextcase STATE: state.transition(TYPE_IDENT);
+                }
+                switch (t.type) {
+                    case LBRACE:
+                        break;
+                    case RBRACE:
+                        // scope exit, remove all variable of this scope
+                        self.pop_local_symbols(state.scope_depth);
+                        break;
+                    default:
+                        break;
+                }
+                break;
+            case TYPE_IDENT:
+                // possible variable definition
+                switch (t.type) {
+                    case EOS:
+                        io::printfn("TYPE_IDENT");
+                        self.push_local_symbols(state.scope_depth);
+                        self.tokens.clear();
+                        state.transition(TYPE_IDENT);
+                    default:
+                        self.tokens.push(*t);
+                }
+            default:
+                unreachable();
+        }
+    }
+
+    // Scope was ended, likely the cursor is out of last }
+    self.decl_scope_exit();
+}
