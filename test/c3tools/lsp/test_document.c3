@@ -600,4 +600,9 @@ fn int add(int a, int b) {
     test::ne(ctx.local_sym[2].type.param, null);
     test::eq(ctx.local_sym[2].kind, SymbolKind.PARAM);
     test::eq(ctx.local_sym[2].pos.line, 2);
+
+    test::eq(ctx.local_sym[3].symbol, "z");
+    test::eq(ctx.local_sym[3].kind, SymbolKind.LOCAL_VAR);
+    test::eq(ctx.local_sym[3].type.str, "int");
+    test::eq(ctx.local_sym[3].pos.line, 3);
 }

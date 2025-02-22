@@ -43,6 +43,7 @@ macro PositionContext.push_local_symbols(&self, uint current_scope_depth)
 {
     if (self.tokens.len() == 0) return;
     if (!self.is_variable_decl(&self.tokens[0])) return;
+    log::trace("Processing local symbol");
 
     NodeParserState state;
     foreach (i, &t : self.tokens) {
@@ -56,11 +57,11 @@ macro PositionContext.push_local_symbols(&self, uint current_scope_depth)
                 if (state.scope_depth == 0 && (t.type == IDENT || t.type == CT_IDENT)) {
                     DocumentLocalSymbol _sym = {
                         .symbol = t.value,
-                        .type.str = "foo",
+                        .type.str = "int",
                         .scope_depth = current_scope_depth,
                         .pos = {
-                            .line = t.row,
-                            .col = 0
+                            .line = t.row + self.scope_line,
+                            .col = t.col
                         },
                         .kind = SymbolKind.LOCAL_VAR,
                     };
@@ -186,7 +187,6 @@ fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* fu
                 // NOTE: this is a space before any first token
                 if (self.is_variable_decl(t)) {
                     log::trace("Local variable found");
-                    self.tokens.clear();
                     nextcase STATE: state.transition(TYPE_IDENT);
                 }
                 switch (t.type) {
