@@ -41,32 +41,38 @@ macro PositionContext.pop_local_symbols(&self, uint scope_depth)
 
 macro PositionContext.push_local_symbols(&self, uint current_scope_depth)
 {
-    if (self.tokens.len() == 0) return;
+    if (self.tokens.len() < 2) return;
     if (!self.is_variable_decl(&self.tokens[0])) return;
     log::trace("Processing local symbol");
 
     NodeParserState state;
+    Token* tstart = &self.tokens[0];
+
     foreach (i, &t : self.tokens) {
         switch STATE: (state.check(t)) {
             case INVALID_TOKEN:
                 nextcase STATE: state.transition(TYPE_IDENT);
             case TYPE_IDENT:
-                // checking generic assignment
-                // int a = ...
-                // var $a = ...
-                if (state.scope_depth == 0 && (t.type == IDENT || t.type == CT_IDENT)) {
-                    DocumentLocalSymbol _sym = {
-                        .symbol = t.value,
-                        .type.str = "int",
-                        .scope_depth = current_scope_depth,
-                        .pos = {
-                            .line = t.row + self.scope_line,
-                            .col = t.col
-                        },
-                        .kind = SymbolKind.LOCAL_VAR,
-                    };
-                    self.local_sym.push(_sym);
-
+                if (state.scope_depth != 0) continue;
+                switch (t.type) {
+                    case IDENT:
+                    case CT_IDENT:
+                        assert(tstart.value.ptr < t.value.ptr, "type is before ident");
+                        assert(t.value.ptr - tstart.value.ptr < 100, "string must be close");
+                        DocumentLocalSymbol _sym = {
+                            .symbol = t.value,
+                            .type.str = (String)(tstart.value.ptr)[:t.value.ptr - tstart.value.ptr - 1],
+                            .scope_depth = current_scope_depth,
+                            .pos = {
+                                .line = t.row + self.scope_line,
+                                .col = t.col
+                            },
+                            .kind = SymbolKind.LOCAL_VAR,
+                        };
+                        self.local_sym.push(_sym);
+                        return;
+                    default:
+                        break;
                 }
             default:
                 unreachable();
@@ -96,6 +102,9 @@ macro bool PositionContext.is_variable_decl(&self, Token* t)
 {
     switch (t.type) {
         case TYPE_IDENT:
+        case VAR:
+        case CT_TYPE_IDENT:
+        case CT_TYPEOF:
             return true;
         default:
             return false;

@@ -605,4 +605,67 @@ fn int add(int a, int b) {
     test::eq(ctx.local_sym[3].kind, SymbolKind.LOCAL_VAR);
     test::eq(ctx.local_sym[3].type.str, "int");
     test::eq(ctx.local_sym[3].pos.line, 3);
+    test::eq(ctx.local_sym[3].pos.col, 8);
+}
+
+fn void test_document_context_func_local_variable_type_parsing()
+{
+    test::@setup(state.setup_fn, state.teardown_fn);
+
+    DString src = dstring::new(
+        `
+module test::c3tools::lsp_test_mod1;
+
+fn int add() {
+    int z = 2;
+    int[9] f = 2;
+    List(<int>) x = 2;
+    var $foo = 4;
+    $typeof(z) zoo = 4;
+    $MyType ctvar = 2; 
+    ret|urn a + b;
+}
+
+    `
+    );
+    defer src.free();
+
+    Position cur = resolve_src_pos(src);
+    Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
+    defer doc.close();
+
+    PositionContext* ctx = doc.find_context(cur)!!;
+    test::ne(ctx, null);
+    test::eq(ctx.location, PositionLocation.LOCAL);
+    test::eq(ctx.local_sym.len(), 6);
+
+    test::eq(ctx.local_sym[0].symbol, "z");
+    test::eq(ctx.local_sym[0].kind, SymbolKind.LOCAL_VAR);
+    test::eq(ctx.local_sym[0].type.str, "int");
+    test::eq(ctx.local_sym[0].pos.line, 3);
+
+    test::eq(ctx.local_sym[1].symbol, "f");
+    test::eq(ctx.local_sym[1].kind, SymbolKind.LOCAL_VAR);
+    test::eq(ctx.local_sym[1].type.str, "int[9]");
+    test::eq(ctx.local_sym[1].pos.line, 4);
+
+    test::eq(ctx.local_sym[2].symbol, "x");
+    test::eq(ctx.local_sym[2].kind, SymbolKind.LOCAL_VAR);
+    test::eq(ctx.local_sym[2].type.str, "List(<int>)");
+    test::eq(ctx.local_sym[2].pos.line, 5);
+
+    test::eq(ctx.local_sym[3].symbol, "$foo");
+    test::eq(ctx.local_sym[3].kind, SymbolKind.LOCAL_VAR);
+    test::eq(ctx.local_sym[3].type.str, "var");
+    test::eq(ctx.local_sym[3].pos.line, 6);
+
+    test::eq(ctx.local_sym[4].symbol, "zoo");
+    test::eq(ctx.local_sym[4].kind, SymbolKind.LOCAL_VAR);
+    test::eq(ctx.local_sym[4].type.str, "$typeof(z)");
+    test::eq(ctx.local_sym[4].pos.line, 7);
+
+    test::eq(ctx.local_sym[5].symbol, "ctvar");
+    test::eq(ctx.local_sym[5].kind, SymbolKind.LOCAL_VAR);
+    test::eq(ctx.local_sym[5].type.str, "$MyType");
+    test::eq(ctx.local_sym[5].pos.line, 8);
 }
