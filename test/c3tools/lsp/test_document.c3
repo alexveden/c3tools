@@ -827,3 +827,46 @@ fn int add(int a, int b) {
     test::eq(ctx.local_sym[3].pos.line, 4);
     test::eq(ctx.local_sym[3].pos.col, 12);
 }
+
+fn void test_document_context_while_loop()
+{
+    test::@setup(state.setup_fn, state.teardown_fn);
+
+    DString src = dstring::new(
+        `
+module test::c3tools::lsp_test_mod1;
+fn int add() {
+    while(int i = foo()) {
+        uint z = 2;
+        ret|urn a + b;
+    }
+    uint x = 2;
+    return a;
+}
+
+    `
+    );
+    defer src.free();
+
+    Position cur = resolve_src_pos(src);
+    Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
+    defer doc.close();
+
+    PositionContext* ctx = doc.find_context(cur)!!;
+    test::ne(ctx, null);
+    test::eq(ctx.location, PositionLocation.LOCAL);
+    log::trace("%s", ctx.tokens);
+    test::eq(ctx.local_sym.len(), 2);
+
+    test::eq(ctx.local_sym[0].symbol, "i");
+    test::eq(ctx.local_sym[0].kind, SymbolKind.LOCAL_VAR);
+    test::eq(ctx.local_sym[0].pos.line, 2);
+    test::eq(ctx.local_sym[0].pos.col, 14);
+    test::eq(ctx.local_sym[0].type.str, "int");
+
+    test::eq(ctx.local_sym[1].symbol, "z");
+    test::eq(ctx.local_sym[1].kind, SymbolKind.LOCAL_VAR);
+    test::eq(ctx.local_sym[1].type.str, "uint");
+    test::eq(ctx.local_sym[1].pos.line, 3);
+    test::eq(ctx.local_sym[1].pos.col, 13);
+}

@@ -39,14 +39,70 @@ macro PositionContext.pop_local_symbols(&self, uint scope_depth)
     }
 }
 
-macro PositionContext.push_local_symbols(&self, uint current_scope_depth)
+macro PositionContext.push_local_flow(&self, uint current_scope_depth)
 {
-    if (self.tokens.len() < 2) return;
-    if (!self.is_variable_decl(&self.tokens[0])) return;
-    log::trace("Processing local symbol");
+    assert(self.tokens.len() >= 3);
+    assert(self.is_code_flow(&self.tokens[0]));
 
     NodeParserState state;
     Token* tstart = &self.tokens[0];
+
+    // TODO: flow variables cases
+    // while(String s = foo())
+    // while(try s = foo())
+    // while(try s = foo(), int b)
+    // for(int i = 0;;)
+    // for(int i = 0, usz j;;)
+    // foreach(i, val = foo)
+    // foreach(i, val = foo.items())
+    // foreach(i, &val = foo.items())
+    // if LABEL: (try some = foo())
+    // if LABEL: (catch err = bar)
+    // switch (try some)
+
+    foreach (i, &t : self.tokens) {
+        switch STATE: (state.check(t)) {
+            case INVALID_TOKEN:
+                nextcase STATE: state.transition(TYPE_IDENT);
+            case TYPE_IDENT:
+                if (state.scope_depth != 1) continue;
+                switch (t.type) {
+                    case IDENT:
+                    case CT_IDENT:
+                        assert(tstart.value.ptr < t.value.ptr, "type is before ident");
+                        assert(t.value.ptr - tstart.value.ptr < 100, "string must be close");
+                        DocumentLocalSymbol _sym = {
+                            .symbol = t.value,
+                            .type.str = (String)(tstart.value.ptr)[:t.value.ptr - tstart.value.ptr - 1],
+                            .scope_depth = current_scope_depth,
+                            .pos = {
+                                .line = t.row,
+                                .col = t.col
+                            },
+                            .kind = SymbolKind.LOCAL_VAR,
+                        };
+                        log::trace("Processing local symbol: %s %s", _sym.type.str, _sym.symbol);
+                        self.local_sym.push(_sym);
+                        return;
+                    default:
+                        break;
+                }
+            default:
+                unreachable();
+
+        }
+    }
+}
+
+macro PositionContext.push_local_symbols(&self, uint current_scope_depth)
+{
+    if (self.tokens.len() < 3) return;
+    if (!self.is_variable_decl(&self.tokens[0])) return;
+
+    NodeParserState state;
+    Token* tstart = &self.tokens[0];
+
+    // TODO: int a, b, s definition case!
 
     foreach (i, &t : self.tokens) {
         switch STATE: (state.check(t)) {
@@ -69,6 +125,7 @@ macro PositionContext.push_local_symbols(&self, uint current_scope_depth)
                             },
                             .kind = SymbolKind.LOCAL_VAR,
                         };
+                        log::trace("Processing local symbol: %s %s", _sym.type.str, _sym.symbol);
                         self.local_sym.push(_sym);
                         return;
                     default:
@@ -105,6 +162,18 @@ macro bool PositionContext.is_variable_decl(&self, Token* t)
         case VAR:
         case CT_TYPE_IDENT:
         case CT_TYPEOF:
+            return true;
+        default:
+            return false;
+    }
+}
+
+macro bool PositionContext.is_code_flow(&self, Token* t)
+{
+    switch (t.type) {
+        case IF:
+        case WHILE:
+        case FOR:
             return true;
         default:
             return false;
@@ -157,6 +226,7 @@ fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* fu
 
     self.decl_scope_enter(func);
     self.location = PositionLocation.DECL;
+    uint scope_mark = 0;
 
     while LOOP: (lexer.next_token()) {
         Token* t = &lexer.token;
@@ -182,7 +252,7 @@ fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* fu
                             self.tokens.clear();
                             self.location = PositionLocation.LOCAL;
                             self.push_params_symbols(func);
-                            nextcase STATE: state.transition(SCOPE);
+                            state.transition(SCOPE);
                         }
                     case IMPLIES:
                         // => function
@@ -192,25 +262,20 @@ fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* fu
                 }
                 break;
             case SCOPE:  // general function scope
-                // NOTE: this is a space before any first token
                 if (self.is_variable_decl(t)) {
                     log::trace("Local variable found");
                     log::trace("%s", self.tokens);
                     nextcase STATE: state.transition(TYPE_IDENT);
+                } else if (self.is_code_flow(t)) {
+                    // code flow statement while (try String s = some.call())
+                    state.initial_token = t.type;
+                    scope_mark = state.scope_depth;
+                    log::trace("Statement: %s", t.type);
+                    nextcase STATE: state.transition(DO);
+                } else if (t.type == RBRACE) {
+                    // scope exit, remove all variable of this scope
+                    self.pop_local_symbols(state.scope_depth);
                 }
-                switch (t.type) {
-                    case LBRACE:
-                        break;
-                    case RBRACE:
-                        // scope exit, remove all variable of this scope
-                        self.pop_local_symbols(state.scope_depth);
-                        break;
-                    case IF:
-                        nextcase STATE: state.transition(DO);
-                    default:
-                        break;
-                }
-                break;
             case TYPE_IDENT:
                 // possible variable definition
                 switch (t.type) {
@@ -221,17 +286,30 @@ fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* fu
                     default:
                         break;
                 }
-            case DO: // code flow parsing for scope
+            case DO:  // code flow parsing for scope
                 switch (t.type) {
                     case LBRACE:
                         self.tokens.clear();
                         state.transition(SCOPE);
+                    case RPAREN:
+                        if (scope_mark == state.scope_depth) {
+                            log::trace("%s ( scope end )", state.initial_token);
+                            log::trace("Tokens\n%s\n------", self.tokens);
+                            self.push_local_flow(state.scope_depth);
+                            self.tokens.clear();
+                        }
                     case RBRACE:
                         // scope exit, remove all variable of this scope
-                        self.pop_local_symbols(state.scope_depth);
-                        nextcase;
+                        if (scope_mark == state.scope_depth) {
+                            self.pop_local_symbols(state.scope_depth);
+                            nextcase EOS;
+                        }
                     case EOS:
-                        state.transition(SCOPE);
+                        if (state.initial_token != FOR) {
+                            // handle for(;;) properly
+                            self.tokens.clear();
+                            state.transition(SCOPE);
+                        }
                     default:
                         break;
                 }
