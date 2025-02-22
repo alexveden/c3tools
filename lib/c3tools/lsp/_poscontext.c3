@@ -45,8 +45,6 @@ macro PositionContext.push_local_flow(&self, uint current_scope_depth)
     assert(self.is_code_flow(&self.tokens[0]));
 
     // TODO: flow variables cases
-    // while(try s = foo(), int b)
-    // while($typeof(z) s = foo(), int b)
     // for(int i = 0;;)
     // for(int i = 0, usz j;;)
     // foreach(i, val = foo)
@@ -58,7 +56,9 @@ macro PositionContext.push_local_flow(&self, uint current_scope_depth)
 
     NodeParserState state;
     Token* tstart = null;
+    int tvar_idx = -1;
     foreach (i, &t : self.tokens) {
+
         switch STATE: (state.check(t)) {
             case INVALID_TOKEN:
                 // initial state
@@ -74,13 +74,67 @@ macro PositionContext.push_local_flow(&self, uint current_scope_depth)
                 switch (t.type) {
                     case TRY:
                     case CATCH:
-                        break;
+                        tstart = null;
+                        tvar_idx = -1;
+                        nextcase STATE: state.transition(TRY);
+                    case CT_TYPEOF:
+                    case CT_TYPE_IDENT:
                     case TYPE_IDENT:
                         tstart = t;
                         nextcase STATE: state.transition(TYPE_IDENT);
                     default:
                         break;
                 }
+            case TRY:
+                // while (try a = foo(), int b = foo())
+                // while (catch b = foo())
+                // while (try b = foo())
+                if (state.scope_depth > 1) continue;
+
+                switch (t.type) {
+                    // while (try String s =) // explicit type, use general parser
+                    case CT_TYPEOF:
+                    case CT_TYPE_IDENT:
+                    case TYPE_IDENT:
+                        tstart = t;
+                        nextcase STATE: state.transition(TYPE_IDENT);
+                    case RPAREN:
+                        if (state.scope_depth != 0) continue;
+                        nextcase;
+                    case COMMA:
+                        if (tvar_idx > 0 && tstart) {
+                            SymbolKind kind = SymbolKind.LOCAL_INFER;
+                            if (self.tokens[(usz)tvar_idx-1].type == CATCH) kind = SymbolKind.LOCAL_OPTIONAL;
+
+                            assert(tstart.offset < t.offset, "type is before ident");
+                            assert(t.offset - tstart.offset < 100, "string must be close");
+                            DocumentLocalSymbol _sym = {
+                                .symbol = self.tokens[tvar_idx].value,
+                                .type.str = (String)(tstart.value.ptr)[:t.offset - tstart.offset],
+                                .scope_depth = current_scope_depth,
+                                .pos = {
+                                    .line = t.row,
+                                    .col = t.col
+                                },
+                                .kind = kind,
+                            };
+                            log::trace("Processing local symbol: %s %s", _sym.type.str, _sym.symbol);
+                            self.local_sym.push(_sym);
+                        }
+                        state.transition(SCOPE);
+                    case IDENT:
+                    case CT_IDENT:
+                        if(tvar_idx == -1) tvar_idx = (int)i;
+                        // WARNING: tstart must be always an ident 
+                        // Short Token.values (],{,},=>, etc) allocated separately! and not in code!
+                        if (i > 0 && tstart == null && self.tokens[i-1].type == EQ) {
+                            // if (catch err = <t>)
+                            tstart = t;                            
+                        }
+                    default:
+                        break;
+                }
+
             case TYPE_IDENT:
                 if (state.scope_depth != 1) continue;
 
@@ -91,18 +145,20 @@ macro PositionContext.push_local_flow(&self, uint current_scope_depth)
                     case IDENT:
                     case CT_IDENT:
                         if(tstart == null) continue;
+                        SymbolKind kind = SymbolKind.LOCAL_VAR;
+                        if (tstart.type == CT_TYPEOF) kind = SymbolKind.LOCAL_INFER;
 
-                        assert(tstart.value.ptr < t.value.ptr, "type is before ident");
-                        assert(t.value.ptr - tstart.value.ptr < 100, "string must be close");
+                        assert(tstart.offset < t.offset, "type is before ident");
+                        assert(t.offset - tstart.offset < 100, "string must be close");
                         DocumentLocalSymbol _sym = {
                             .symbol = t.value,
-                            .type.str = (String)(tstart.value.ptr)[:t.value.ptr - tstart.value.ptr - 1],
+                            .type.str = (String)(tstart.value.ptr)[:t.offset - tstart.offset - 1],
                             .scope_depth = current_scope_depth,
                             .pos = {
                                 .line = t.row,
                                 .col = t.col
                             },
-                            .kind = SymbolKind.LOCAL_VAR,
+                            .kind = kind,
                         };
                         log::trace("Processing local symbol: %s %s", _sym.type.str, _sym.symbol);
                         self.local_sym.push(_sym);

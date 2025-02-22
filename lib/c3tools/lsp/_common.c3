@@ -10,8 +10,10 @@ enum SymbolKind
     METHOD,  // struct fn Foo.bar() or self.bar() or Foo.@macro_callable
     FIELD,  // struct self.field
     CALLABLE,  // standalone some_fn() / @some_macro
-    LOCAL_VAR,  // local_i
     GLOBAL_VAR,  // global scope variable
+    LOCAL_VAR,  // local_i
+    LOCAL_INFER,  // if(try err = foo) / foreach(i, f : bar.items())
+    LOCAL_OPTIONAL,  // if(catch err = foo)
     PARAM,  // function argument
     CONSTANT,  // FOO_BAR (may be owned by enum or fault)
     ENUM,  // MyEnum.BAR / MyFault.ANOTHER

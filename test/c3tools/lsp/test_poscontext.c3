@@ -366,3 +366,116 @@ fn void test_position_while_with_catch_double_variable()
     test::eq(ctx.local_sym[1].scope_depth, 7);
     test::eq(ctx.local_sym[1].type.str, "int");
 }
+
+fn void test_position_while_typeof()
+{
+    String code = `while ($typeof(x) z = foo())`;
+    Lexer lexer;
+    lexer::init(&lexer, code);
+    PositionContext ctx = {};
+    ctx.tokens.new_init();
+    ctx.local_sym.new_init();
+    defer ctx.tokens.free();
+    defer ctx.local_sym.free();
+
+    while (lexer.next_token()) ctx.tokens.push(lexer.token);
+    ctx.push_local_flow(7);
+
+    test::eq(ctx.local_sym.len(), 1);
+    test::eq(ctx.local_sym[0].symbol, "z");
+    test::eq(ctx.local_sym[0].kind, SymbolKind.LOCAL_INFER);
+    test::eq(ctx.local_sym[0].pos.line, 0);
+    test::eq(ctx.local_sym[0].scope_depth, 7);
+    test::eq(ctx.local_sym[0].type.str, "$typeof(x)");
+
+}
+
+fn void test_position_while_ct_type()
+{
+    String code = `while ($MyType z = foo())`;
+    Lexer lexer;
+    lexer::init(&lexer, code);
+    PositionContext ctx = {};
+    ctx.tokens.new_init();
+    ctx.local_sym.new_init();
+    defer ctx.tokens.free();
+    defer ctx.local_sym.free();
+
+    while (lexer.next_token()) ctx.tokens.push(lexer.token);
+    ctx.push_local_flow(7);
+
+    test::eq(ctx.local_sym.len(), 1);
+    test::eq(ctx.local_sym[0].symbol, "z");
+    test::eq(ctx.local_sym[0].kind, SymbolKind.LOCAL_VAR);
+    test::eq(ctx.local_sym[0].pos.line, 0);
+    test::eq(ctx.local_sym[0].scope_depth, 7);
+    test::eq(ctx.local_sym[0].type.str, "$MyType");
+
+}
+
+fn void test_position_while_no_type()
+{
+    String code = `while (z = foo())`;
+    Lexer lexer;
+    lexer::init(&lexer, code);
+    PositionContext ctx = {};
+    ctx.tokens.new_init();
+    ctx.local_sym.new_init();
+    defer ctx.tokens.free();
+    defer ctx.local_sym.free();
+
+    while (lexer.next_token()) ctx.tokens.push(lexer.token);
+    ctx.push_local_flow(7);
+
+    test::eq(ctx.local_sym.len(), 0);
+}
+
+fn void test_position_if_try_infer()
+{
+    String code = `if (try z = foo())`;
+    Lexer lexer;
+    lexer::init(&lexer, code);
+    PositionContext ctx = {};
+    ctx.tokens.new_init();
+    ctx.local_sym.new_init();
+    defer ctx.tokens.free();
+    defer ctx.local_sym.free();
+
+    while (lexer.next_token()) ctx.tokens.push(lexer.token);
+    ctx.push_local_flow(7);
+
+    test::eq(ctx.local_sym.len(), 1);
+    test::eq(ctx.local_sym[0].symbol, "z");
+    test::eq(ctx.local_sym[0].kind, SymbolKind.LOCAL_INFER);
+    test::eq(ctx.local_sym[0].pos.line, 0);
+    test::eq(ctx.local_sym[0].scope_depth, 7);
+    test::eq(ctx.local_sym[0].type.str, "foo()");
+}
+
+fn void test_position_if_catch_with_comma()
+{
+    String code = `if (int a = 2, catch z = foo())`;
+    Lexer lexer;
+    lexer::init(&lexer, code);
+    PositionContext ctx = {};
+    ctx.tokens.new_init();
+    ctx.local_sym.new_init();
+    defer ctx.tokens.free();
+    defer ctx.local_sym.free();
+
+    while (lexer.next_token()) ctx.tokens.push(lexer.token);
+    ctx.push_local_flow(7);
+
+    test::eq(ctx.local_sym.len(), 2);
+    test::eq(ctx.local_sym[0].symbol, "a");
+    test::eq(ctx.local_sym[0].kind, SymbolKind.LOCAL_VAR);
+    test::eq(ctx.local_sym[0].pos.line, 0);
+    test::eq(ctx.local_sym[0].scope_depth, 7);
+    test::eq(ctx.local_sym[0].type.str, "int");
+
+    test::eq(ctx.local_sym[1].symbol, "z");
+    test::eq(ctx.local_sym[1].kind, SymbolKind.LOCAL_OPTIONAL);
+    test::eq(ctx.local_sym[1].pos.line, 0);
+    test::eq(ctx.local_sym[1].scope_depth, 7);
+    test::eq(ctx.local_sym[1].type.str, "foo()");
+}
