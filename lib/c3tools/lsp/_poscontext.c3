@@ -136,14 +136,15 @@ macro bool PositionContext.decl_scope_found_pos(&self, Token* t)
 
 fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* func) @private
 {
+    log::trace("Checking function scope: %s", func.value);
     String code_chunk = source[func.istart .. func.iend];
-    assert(code_chunk.starts_with("fn ") || code_chunk.starts_with("macro "), "fn/macro expected");
-
     self.location = PositionLocation.DECL;
 
     Lexer lexer;
     NodeParserState state;
     lexer::init(&lexer, code_chunk);
+
+    self.decl_scope_enter(func);
 
     // io::printfn("cursor at: row: %s col: %s", self.cursor.line, self.cursor.col);
     while LOOP: (lexer.next_token()) {
@@ -155,14 +156,20 @@ fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* fu
             return;
         }
 
+        // Store series of tokens until next statement
+        self.tokens.push(*t);
+
         switch STATE: (state.check(t)) {
             case INVALID_TOKEN:  // initial state
-                assert(t.type == FN || t.type == MACRO);
+                assert(t.type == FN || t.type == MACRO, "fn or macro expected");
                 nextcase STATE: state.transition(VAR);
             case VAR:  // general function declaration
                 switch (t.type) {
                     case LBRACE:
-                        if (state.scope_depth == 1 && state.last_token == RPAREN) {
+                        // state.last_token != TYPE_IDENT  <<< check for new generic decl
+                        if (state.scope_depth == 1 && state.last_token != TYPE_IDENT) {
+                            log::trace("{} scope enter");
+                            self.tokens.clear();
                             self.location = PositionLocation.LOCAL;
                             self.push_params_symbols(func);
                             nextcase STATE: state.transition(SCOPE);
@@ -171,13 +178,15 @@ fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* fu
                         // => function
                         unreachable("TODO");
                     default:
+                        t.print();
                         break;
                 }
                 break;
             case SCOPE:  // general function scope
                 // NOTE: this is a space before any first token
                 if (self.is_variable_decl(t)) {
-                    io::printfn("TYPE_IDENT enter");
+                    log::trace("Local variable found");
+                    self.tokens.clear();
                     nextcase STATE: state.transition(TYPE_IDENT);
                 }
                 switch (t.type) {
@@ -200,7 +209,7 @@ fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* fu
                         self.tokens.clear();
                         state.transition(TYPE_IDENT);
                     default:
-                        self.tokens.push(*t);
+                        break;
                 }
             default:
                 unreachable();

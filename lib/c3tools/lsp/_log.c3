@@ -20,3 +20,13 @@ macro debug($format, ...)
         $vasplat,
     );
 }
+
+macro trace($format, ...)
+{
+    io::eprintfn(
+        "TRACE - (%s:%d) " +++ $format,
+        $$FILE,
+        $$LINE,
+        $vasplat,
+    );
+}
