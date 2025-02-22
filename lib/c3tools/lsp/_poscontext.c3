@@ -45,9 +45,8 @@ macro PositionContext.push_local_flow(&self, uint current_scope_depth)
     assert(self.is_code_flow(&self.tokens[0]));
 
     // TODO: flow variables cases
-    // while(String s = foo())
-    // while(try s = foo())
     // while(try s = foo(), int b)
+    // while($typeof(z) s = foo(), int b)
     // for(int i = 0;;)
     // for(int i = 0, usz j;;)
     // foreach(i, val = foo)
@@ -86,8 +85,13 @@ macro PositionContext.push_local_flow(&self, uint current_scope_depth)
                 if (state.scope_depth != 1) continue;
 
                 switch (t.type) {
+                    case COMMA:
+                        // while (int a = 1, int b = foo())
+                        state.transition(SCOPE);
                     case IDENT:
                     case CT_IDENT:
+                        if(tstart == null) continue;
+
                         assert(tstart.value.ptr < t.value.ptr, "type is before ident");
                         assert(t.value.ptr - tstart.value.ptr < 100, "string must be close");
                         DocumentLocalSymbol _sym = {
@@ -102,7 +106,7 @@ macro PositionContext.push_local_flow(&self, uint current_scope_depth)
                         };
                         log::trace("Processing local symbol: %s %s", _sym.type.str, _sym.symbol);
                         self.local_sym.push(_sym);
-                        return;
+                        tstart = null;
                     default:
                         break;
                 }
