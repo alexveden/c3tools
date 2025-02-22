@@ -44,9 +44,6 @@ macro PositionContext.push_local_flow(&self, uint current_scope_depth)
     assert(self.tokens.len() >= 3);
     assert(self.is_code_flow(&self.tokens[0]));
 
-    NodeParserState state;
-    Token* tstart = &self.tokens[0];
-
     // TODO: flow variables cases
     // while(String s = foo())
     // while(try s = foo())
@@ -60,12 +57,34 @@ macro PositionContext.push_local_flow(&self, uint current_scope_depth)
     // if LABEL: (catch err = bar)
     // switch (try some)
 
+    NodeParserState state;
+    Token* tstart = null;
     foreach (i, &t : self.tokens) {
         switch STATE: (state.check(t)) {
             case INVALID_TOKEN:
-                nextcase STATE: state.transition(TYPE_IDENT);
+                // initial state
+                nextcase STATE: state.transition(VAR);
+            case VAR:
+                // if LABEL: (
+                if (t.type == LPAREN) {
+                    state.transition(SCOPE);
+                }
+            case SCOPE:
+                // inside ( ... )
+                if (state.scope_depth != 1) continue;
+                switch (t.type) {
+                    case TRY:
+                    case CATCH:
+                        break;
+                    case TYPE_IDENT:
+                        tstart = t;
+                        nextcase STATE: state.transition(TYPE_IDENT);
+                    default:
+                        break;
+                }
             case TYPE_IDENT:
                 if (state.scope_depth != 1) continue;
+
                 switch (t.type) {
                     case IDENT:
                     case CT_IDENT:
@@ -295,7 +314,7 @@ fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* fu
                         if (scope_mark == state.scope_depth) {
                             log::trace("%s ( scope end )", state.initial_token);
                             log::trace("Tokens\n%s\n------", self.tokens);
-                            self.push_local_flow(state.scope_depth);
+                            self.push_local_flow(state.scope_depth + 1);
                             self.tokens.clear();
                         }
                     case RBRACE:

@@ -863,10 +863,12 @@ fn int add() {
     test::eq(ctx.local_sym[0].pos.line, 2);
     test::eq(ctx.local_sym[0].pos.col, 14);
     test::eq(ctx.local_sym[0].type.str, "int");
+    test::eq(ctx.local_sym[0].scope_depth, 2);
 
     test::eq(ctx.local_sym[1].symbol, "z");
     test::eq(ctx.local_sym[1].kind, SymbolKind.LOCAL_VAR);
     test::eq(ctx.local_sym[1].type.str, "uint");
     test::eq(ctx.local_sym[1].pos.line, 3);
     test::eq(ctx.local_sym[1].pos.col, 13);
+    test::eq(ctx.local_sym[1].scope_depth, 2);
 }

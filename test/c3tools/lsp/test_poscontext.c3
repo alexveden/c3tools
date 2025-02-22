@@ -248,3 +248,26 @@ fn void test_position_with_lexer_scope()
     ctx.decl_scope_exit();
     test::eq(ctx.scope_line, 0);
 }
+
+fn void test_position_while_symbols()
+{
+    String code = `while(String s = foo())`;
+    Lexer lexer;
+    lexer::init(&lexer, code);
+    PositionContext ctx = {};
+    ctx.tokens.new_init();
+    ctx.local_sym.new_init();
+    defer ctx.tokens.free();
+    defer ctx.local_sym.free();
+
+    while (lexer.next_token()) ctx.tokens.push(lexer.token);
+    ctx.push_local_flow(7);
+
+    test::eq(ctx.local_sym.len(), 1);
+    test::eq(ctx.local_sym[0].symbol, "s");
+    test::eq(ctx.local_sym[0].kind, SymbolKind.LOCAL_VAR);
+    test::eq(ctx.local_sym[0].pos.line, 0);
+    test::eq(ctx.local_sym[0].pos.col, 13);
+    test::eq(ctx.local_sym[0].scope_depth, 7);
+    test::eq(ctx.local_sym[0].type.str, "String");
+}
