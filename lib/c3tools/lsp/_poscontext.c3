@@ -32,11 +32,12 @@ struct DocumentLocalSymbol
     }
 }
 
-fn PositionContext* PositionContext.new_init(Allocator allc, Position pos) @operator(construct){
+fn PositionContext* PositionContext.new_init(Allocator allc, Position pos) @operator(construct)
+{
     PositionContext* ctx = allc.acquire(PositionContext.sizeof, NO_ZERO)!!;
     *ctx = {
         .location = GLOBAL,
-        .cursor = pos, 
+        .cursor = pos,
     };
 
     ctx.local_sym.new_init(allocator: allc);
@@ -44,7 +45,8 @@ fn PositionContext* PositionContext.new_init(Allocator allc, Position pos) @oper
     return ctx;
 }
 
-fn void PositionContext.free(&self, Allocator allc) {
+fn void PositionContext.free(&self, Allocator allc)
+{
     self.tokens.free();
     self.local_sym.free();
     allc.release(self, false);
@@ -52,6 +54,7 @@ fn void PositionContext.free(&self, Allocator allc) {
 
 macro PositionContext.pop_local_symbols(&self, uint scope_depth)
 {
+    log::trace("pop_local_symbols with scope_depth > %s", scope_depth);
     while (self.local_sym.len() > 0 && self.local_sym[^1].scope_depth > scope_depth) {
         self.local_sym.remove_last();
     }
@@ -122,7 +125,7 @@ macro PositionContext.push_local_flow(&self, uint current_scope_depth)
                     case COMMA:
                         if (tvar_idx > 0 && tstart) {
                             SymbolKind kind = SymbolKind.LOCAL_INFER;
-                            if (self.tokens[(usz)tvar_idx-1].type == CATCH) kind = SymbolKind.LOCAL_OPTIONAL;
+                            if (self.tokens[(usz)tvar_idx - 1].type == CATCH) kind = SymbolKind.LOCAL_OPTIONAL;
 
                             assert(tstart.offset < t.offset, "type is before ident");
                             assert(t.offset - tstart.offset < 100, "string must be close");
@@ -136,18 +139,20 @@ macro PositionContext.push_local_flow(&self, uint current_scope_depth)
                                 },
                                 .kind = kind,
                             };
-                            log::trace("Processing local symbol: %s %s", _sym.type.str, _sym.symbol);
+                            log::trace(
+                                "Processing local symbol: %s %s", _sym.type.str, _sym.symbol
+                            );
                             self.local_sym.push(_sym);
                         }
                         state.transition(SCOPE);
                     case IDENT:
                     case CT_IDENT:
-                        if(tvar_idx == -1) tvar_idx = (int)i;
-                        // WARNING: tstart must be always an ident 
+                        if (tvar_idx == -1) tvar_idx = (int)i;
+                        // WARNING: tstart must be always an ident
                         // Short Token.values (],{,},=>, etc) allocated separately! and not in code!
-                        if (i > 0 && tstart == null && self.tokens[i-1].type == EQ) {
+                        if (i > 0 && tstart == null && self.tokens[i - 1].type == EQ) {
                             // if (catch err = <t>)
-                            tstart = t;                            
+                            tstart = t;
                         }
                     default:
                         break;
@@ -162,7 +167,7 @@ macro PositionContext.push_local_flow(&self, uint current_scope_depth)
                         state.transition(SCOPE);
                     case IDENT:
                     case CT_IDENT:
-                        if(tstart == null) continue;
+                        if (tstart == null) continue;
                         SymbolKind kind = SymbolKind.LOCAL_VAR;
                         if (tstart.type == CT_TYPEOF) kind = SymbolKind.LOCAL_INFER;
 
@@ -178,7 +183,12 @@ macro PositionContext.push_local_flow(&self, uint current_scope_depth)
                             },
                             .kind = kind,
                         };
-                        log::trace("Processing local symbol: %s %s", _sym.type.str, _sym.symbol);
+                        log::trace(
+                            "New local symbol: type=%s name=%s depth=%s",
+                            _sym.type.str,
+                            _sym.symbol,
+                            current_scope_depth
+                        );
                         self.local_sym.push(_sym);
                         tstart = null;
                     default:
@@ -222,7 +232,12 @@ macro PositionContext.push_local_symbols(&self, uint current_scope_depth)
                             },
                             .kind = SymbolKind.LOCAL_VAR,
                         };
-                        log::trace("Processing local symbol: %s %s", _sym.type.str, _sym.symbol);
+                        log::trace(
+                            "New local symbol: type=%s name=%s depth=%s",
+                            _sym.type.str,
+                            _sym.symbol,
+                            current_scope_depth
+                        );
                         self.local_sym.push(_sym);
                         return;
                     default:
@@ -345,7 +360,7 @@ fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* fu
                     case LBRACE:
                         // state.last_token != TYPE_IDENT  <<< check for new generic decl
                         if (state.scope_depth == 1 && state.last_token != TYPE_IDENT) {
-                            log::trace("{} scope enter");
+                            log::trace("fn/macro {} scope enter");
                             self.tokens.clear();
                             self.location = PositionLocation.LOCAL;
                             self.push_params_symbols(func);
@@ -360,17 +375,17 @@ fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* fu
                 break;
             case SCOPE:  // general function scope
                 if (self.is_variable_decl(t)) {
-                    log::trace("Local variable found");
-                    log::trace("%s", self.tokens);
+                    log::trace("Local variable found at line: %s", t.row);
                     nextcase STATE: state.transition(TYPE_IDENT);
                 } else if (self.is_code_flow(t)) {
                     // code flow statement while (try String s = some.call())
                     state.initial_token = t.type;
                     scope_mark = state.scope_depth;
-                    log::trace("Statement: %s", t.type);
+                    log::trace("Statement: %s at line: %s", t.type, t.row);
                     nextcase STATE: state.transition(DO);
                 } else if (t.type == RBRACE) {
                     // scope exit, remove all variable of this scope
+                    self.tokens.clear();
                     self.pop_local_symbols(state.scope_depth);
                 }
             case TYPE_IDENT:
@@ -390,23 +405,11 @@ fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* fu
                         state.transition(SCOPE);
                     case RPAREN:
                         if (scope_mark == state.scope_depth) {
-                            log::trace("%s ( scope end )", state.initial_token);
-                            log::trace("Tokens\n%s\n------", self.tokens);
                             self.push_local_flow(state.scope_depth + 1);
                             self.tokens.clear();
                         }
                     case RBRACE:
-                        // scope exit, remove all variable of this scope
-                        if (scope_mark == state.scope_depth) {
-                            self.pop_local_symbols(state.scope_depth);
-                            nextcase EOS;
-                        }
-                    case EOS:
-                        if (state.initial_token != FOR) {
-                            // handle for(;;) properly
-                            self.tokens.clear();
-                            state.transition(SCOPE);
-                        }
+                        unreachable("unexpected");
                     default:
                         break;
                 }

@@ -810,22 +810,26 @@ fn int add(int a, int b) {
     test::ne(ctx.local_sym[0].type.decl, null);
     test::eq(ctx.local_sym[0].kind, SymbolKind.GLOBAL_VAR);
     test::eq(ctx.local_sym[0].pos.line, 1);
+    test::eq(ctx.local_sym[0].scope_depth, 0);
 
     test::eq(ctx.local_sym[1].symbol, "a");
     test::ne(ctx.local_sym[1].type.param, null);
     test::eq(ctx.local_sym[1].kind, SymbolKind.PARAM);
     test::eq(ctx.local_sym[1].pos.line, 2);
+    test::eq(ctx.local_sym[1].scope_depth, 1);
 
     test::eq(ctx.local_sym[2].symbol, "b");
     test::ne(ctx.local_sym[2].type.param, null);
     test::eq(ctx.local_sym[2].kind, SymbolKind.PARAM);
     test::eq(ctx.local_sym[2].pos.line, 2);
+    test::eq(ctx.local_sym[2].scope_depth, 1);
 
     test::eq(ctx.local_sym[3].symbol, "z");
     test::eq(ctx.local_sym[3].kind, SymbolKind.LOCAL_VAR);
     test::eq(ctx.local_sym[3].type.str, "int");
     test::eq(ctx.local_sym[3].pos.line, 4);
     test::eq(ctx.local_sym[3].pos.col, 12);
+    test::eq(ctx.local_sym[3].scope_depth, 2);
 }
 
 fn void test_document_context_while_loop()
@@ -871,4 +875,48 @@ fn int add() {
     test::eq(ctx.local_sym[1].pos.line, 3);
     test::eq(ctx.local_sym[1].pos.col, 13);
     test::eq(ctx.local_sym[1].scope_depth, 2);
+}
+
+fn void test_document_context_while_loop_exist_not_included()
+{
+    test::@setup(state.setup_fn, state.teardown_fn);
+
+    DString src = dstring::new(
+        `
+module test::c3tools::lsp_test_mod1;
+fn int add() {
+    uint y = 2;
+    while(int i = foo()) {
+        uint z = 2;
+        return a + b;
+    }
+    uint x = 2;
+    retu|rn a;
+}
+
+    `
+    );
+    defer src.free();
+
+    Position cur = resolve_src_pos(src);
+    Document doc = Document.new_open("file://test.c3", src.str_view()[1..], &state.lsp.proj);
+    defer doc.close();
+
+    PositionContext* ctx = doc.find_context(cur)!!;
+    test::ne(ctx, null);
+    test::eq(ctx.location, PositionLocation.LOCAL);
+    test::eq(ctx.local_sym.len(), 2);
+
+    test::eq(ctx.local_sym[0].symbol, "y");
+    test::eq(ctx.local_sym[0].kind, SymbolKind.LOCAL_VAR);
+    test::eq(ctx.local_sym[0].pos.line, 2);
+    test::eq(ctx.local_sym[0].type.str, "uint");
+    test::eq(ctx.local_sym[0].scope_depth, 1);
+
+    test::eq(ctx.local_sym[1].symbol, "x");
+    test::eq(ctx.local_sym[1].kind, SymbolKind.LOCAL_VAR);
+    test::eq(ctx.local_sym[1].pos.line, 7);
+    test::eq(ctx.local_sym[1].type.str, "uint");
+    test::eq(ctx.local_sym[1].scope_depth, 1);
+
 }
