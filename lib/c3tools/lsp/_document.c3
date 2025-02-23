@@ -70,14 +70,7 @@ fn PositionContext*! Document.find_context(&self, Position pos, Allocator allc =
     }
 
     assert(mod, "TODO: handle module not found");
-    PositionContext* ctx = allc.acquire(PositionContext.sizeof, NO_ZERO)!!;
-    *ctx = {
-        .location = GLOBAL,
-        .cursor = pos, 
-    };
-
-    ctx.local_sym.new_init(allocator: allc);
-    ctx.tokens.new_init(allocator: allc);
+    PositionContext* ctx = PositionContext.new_init(allc, pos);
 
     for (AstTypeDef* decl = mod.decls; decl != null; decl = (AstTypeDef*)decl.next) {
         bool is_local = false;

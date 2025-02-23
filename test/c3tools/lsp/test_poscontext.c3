@@ -254,11 +254,8 @@ fn void test_position_while_symbols()
     String code = `while(String s = foo())`;
     Lexer lexer;
     lexer::init(&lexer, code);
-    PositionContext ctx = {};
-    ctx.tokens.new_init();
-    ctx.local_sym.new_init();
-    defer ctx.tokens.free();
-    defer ctx.local_sym.free();
+    PositionContext* ctx = PositionContext.new_init(allocator::heap(), {});
+    defer ctx.free(allocator::heap());
 
     while (lexer.next_token()) ctx.tokens.push(lexer.token);
     ctx.push_local_flow(7);
@@ -277,11 +274,8 @@ fn void test_position_while_with_label()
     String code = `while LABEL: (String s = foo())`;
     Lexer lexer;
     lexer::init(&lexer, code);
-    PositionContext ctx = {};
-    ctx.tokens.new_init();
-    ctx.local_sym.new_init();
-    defer ctx.tokens.free();
-    defer ctx.local_sym.free();
+    PositionContext* ctx = PositionContext.new_init(allocator::heap(), {});
+    defer ctx.free(allocator::heap());
 
     while (lexer.next_token()) ctx.tokens.push(lexer.token);
     ctx.push_local_flow(7);
@@ -300,11 +294,8 @@ fn void test_position_while_with_try()
     String code = `while (try String s = foo())`;
     Lexer lexer;
     lexer::init(&lexer, code);
-    PositionContext ctx = {};
-    ctx.tokens.new_init();
-    ctx.local_sym.new_init();
-    defer ctx.tokens.free();
-    defer ctx.local_sym.free();
+    PositionContext* ctx = PositionContext.new_init(allocator::heap(), {});
+    defer ctx.free(allocator::heap());
 
     while (lexer.next_token()) ctx.tokens.push(lexer.token);
     ctx.push_local_flow(7);
@@ -322,11 +313,8 @@ fn void test_position_while_with_catch()
     String code = `while (catch String s = foo())`;
     Lexer lexer;
     lexer::init(&lexer, code);
-    PositionContext ctx = {};
-    ctx.tokens.new_init();
-    ctx.local_sym.new_init();
-    defer ctx.tokens.free();
-    defer ctx.local_sym.free();
+    PositionContext* ctx = PositionContext.new_init(allocator::heap(), {});
+    defer ctx.free(allocator::heap());
 
     while (lexer.next_token()) ctx.tokens.push(lexer.token);
     ctx.push_local_flow(7);
@@ -344,11 +332,8 @@ fn void test_position_while_with_catch_double_variable()
     String code = `while (catch String s = foo(), int z = bar())`;
     Lexer lexer;
     lexer::init(&lexer, code);
-    PositionContext ctx = {};
-    ctx.tokens.new_init();
-    ctx.local_sym.new_init();
-    defer ctx.tokens.free();
-    defer ctx.local_sym.free();
+    PositionContext* ctx = PositionContext.new_init(allocator::heap(), {});
+    defer ctx.free(allocator::heap());
 
     while (lexer.next_token()) ctx.tokens.push(lexer.token);
     ctx.push_local_flow(7);
@@ -372,11 +357,8 @@ fn void test_position_while_typeof()
     String code = `while ($typeof(x) z = foo())`;
     Lexer lexer;
     lexer::init(&lexer, code);
-    PositionContext ctx = {};
-    ctx.tokens.new_init();
-    ctx.local_sym.new_init();
-    defer ctx.tokens.free();
-    defer ctx.local_sym.free();
+    PositionContext* ctx = PositionContext.new_init(allocator::heap(), {});
+    defer ctx.free(allocator::heap());
 
     while (lexer.next_token()) ctx.tokens.push(lexer.token);
     ctx.push_local_flow(7);
@@ -395,11 +377,8 @@ fn void test_position_while_ct_type()
     String code = `while ($MyType z = foo())`;
     Lexer lexer;
     lexer::init(&lexer, code);
-    PositionContext ctx = {};
-    ctx.tokens.new_init();
-    ctx.local_sym.new_init();
-    defer ctx.tokens.free();
-    defer ctx.local_sym.free();
+    PositionContext* ctx = PositionContext.new_init(allocator::heap(), {});
+    defer ctx.free(allocator::heap());
 
     while (lexer.next_token()) ctx.tokens.push(lexer.token);
     ctx.push_local_flow(7);
@@ -418,11 +397,8 @@ fn void test_position_while_no_type()
     String code = `while (z = foo())`;
     Lexer lexer;
     lexer::init(&lexer, code);
-    PositionContext ctx = {};
-    ctx.tokens.new_init();
-    ctx.local_sym.new_init();
-    defer ctx.tokens.free();
-    defer ctx.local_sym.free();
+    PositionContext* ctx = PositionContext.new_init(allocator::heap(), {});
+    defer ctx.free(allocator::heap());
 
     while (lexer.next_token()) ctx.tokens.push(lexer.token);
     ctx.push_local_flow(7);
@@ -435,11 +411,8 @@ fn void test_position_if_try_infer()
     String code = `if (try z = foo())`;
     Lexer lexer;
     lexer::init(&lexer, code);
-    PositionContext ctx = {};
-    ctx.tokens.new_init();
-    ctx.local_sym.new_init();
-    defer ctx.tokens.free();
-    defer ctx.local_sym.free();
+    PositionContext* ctx = PositionContext.new_init(allocator::heap(), {});
+    defer ctx.free(allocator::heap());
 
     while (lexer.next_token()) ctx.tokens.push(lexer.token);
     ctx.push_local_flow(7);
@@ -457,11 +430,8 @@ fn void test_position_if_catch_with_comma()
     String code = `if (int a = 2, catch z = foo())`;
     Lexer lexer;
     lexer::init(&lexer, code);
-    PositionContext ctx = {};
-    ctx.tokens.new_init();
-    ctx.local_sym.new_init();
-    defer ctx.tokens.free();
-    defer ctx.local_sym.free();
+    PositionContext* ctx = PositionContext.new_init(allocator::heap(), {});
+    defer ctx.free(allocator::heap());
 
     while (lexer.next_token()) ctx.tokens.push(lexer.token);
     ctx.push_local_flow(7);

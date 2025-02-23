@@ -32,6 +32,24 @@ struct DocumentLocalSymbol
     }
 }
 
+fn PositionContext* PositionContext.new_init(Allocator allc, Position pos) @operator(construct){
+    PositionContext* ctx = allc.acquire(PositionContext.sizeof, NO_ZERO)!!;
+    *ctx = {
+        .location = GLOBAL,
+        .cursor = pos, 
+    };
+
+    ctx.local_sym.new_init(allocator: allc);
+    ctx.tokens.new_init(allocator: allc);
+    return ctx;
+}
+
+fn void PositionContext.free(&self, Allocator allc) {
+    self.tokens.free();
+    self.local_sym.free();
+    allc.release(self, false);
+}
+
 macro PositionContext.pop_local_symbols(&self, uint scope_depth)
 {
     while (self.local_sym.len() > 0 && self.local_sym[^1].scope_depth > scope_depth) {
