@@ -28,12 +28,14 @@ struct LexerImp
 
 struct Token (Printable)
 {
-    TokenType type;
     String value;
+    TokenType type;
     uint row;
     uint col;
     uint offset;
 }
+$assert(Token.sizeof == 32);
+$assert(Token.alignof == 8);
 
 fn String Token.to_string(&self, Allocator allocator) @dynamic
 {

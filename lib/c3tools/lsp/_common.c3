@@ -40,6 +40,7 @@ struct Position
     uint line;
     uint col;
 }
+$assert(Position.sizeof == 8);
 
 struct Range
 {

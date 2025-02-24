@@ -52,17 +52,18 @@ struct DocumentLocalSymbol
     }
 }
 
+$assert(DocumentLocalSymbol.sizeof == 48);
+
 fn PositionContext* PositionContext.new_init(Allocator allc, Position pos) @operator(construct)
 {
     PositionContext* ctx = allc.acquire(PositionContext.sizeof, NO_ZERO)!!;
     *ctx = {
-        .location = GLOBAL,
+        .location = NA,
         .cursor = pos,
     };
-
     ctx.imports.new_init(initial_capacity: 32, allocator: allc);
-    ctx.local_sym.new_init(allocator: allc);
-    ctx.tokens.new_init(allocator: allc);
+    ctx.local_sym.new_init(initial_capacity: 32, allocator: allc);
+    ctx.tokens.new_init(initial_capacity: 32, allocator: allc);
     return ctx;
 }
 
@@ -84,7 +85,9 @@ fn void PositionContext.free(&self, Allocator allc)
 *>
 fn void! PositionContext.process(&self, String full_source_code, Ast* ast)
 {
-    assert(self.decl == null, "double call?");
+    assert(self.location == NA, "double call?");
+
+    self.location = GLOBAL;
 
     AstModule* mod = null;
     for (AstModule* m = ast.modules; m != null; m = (AstModule*)ast.modules.next) {
