@@ -24,6 +24,10 @@ enum SymbolKind
     BUILTIN, // represents builtin type/func/const/keyword
 }
 
+fault LspError {
+    SYMBOL_NOT_FOUND,
+}
+
 enum PositionLocation {
     NA,  // unknown
     GLOBAL,  // global file scope

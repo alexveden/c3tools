@@ -37,6 +37,7 @@ struct AstNode
     AstNode* next;
     String value;
 }
+$assert(AstNode.sizeof == 40);
 
 struct AstModule
 {
@@ -101,6 +102,7 @@ struct AstImport
     AstNode* name;
     AstNode* attributes;
 }
+$assert(AstImport.sizeof == 56);
 
 struct AstDoc
 {

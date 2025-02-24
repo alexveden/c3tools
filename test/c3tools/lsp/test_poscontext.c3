@@ -1,5 +1,5 @@
 module test::c3tools::lsp::poscontext @test;
-import c3tools::lsp;
+import c3tools::lsp @public;
 import c3tools::ast;
 
 fn void test_position()

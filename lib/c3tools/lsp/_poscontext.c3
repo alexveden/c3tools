@@ -2,6 +2,7 @@ module c3tools::lsp;
 import c3tools::ast;
 import std::io;
 import std::collections::list;
+import std::hash::fnv32a;
 import std::collections::map;
 
 struct PositionContext
@@ -11,12 +12,33 @@ struct PositionContext
     AstTypeDef* decl;  // pointer to decl type context, or null
     uint scope_line;
 
-    //Collection of symbols for open document, from the beginning to the cursor
+    // There are could be multiple modules in a file, therefore we find one near cursor context
+    DocumentLocalImport mod;  // module my_mod::name;
+    List(<DocumentLocalImport>) imports;  // all imports of a module
+
+    //Collection of symbols for open module context, from the beginning to the cursor
     List(<DocumentLocalSymbol>) local_sym;
 
     // Statement tokens around cursor ( typically from last '{' or ';' )
     List(<Token>) tokens;
 }
+
+struct DocumentLocalImport
+{
+    Fnv32a hash_full_name;  // hash of "std::io::path"
+    Fnv32a hash_last_part;  // hash of "path"
+
+    bitstruct : ulong
+    {
+        bool is_public : 1;  // import contains @public attribute
+        bool is_conditional : 2;  // module contains @if() attribute
+        bool is_benchmark : 3;  // module contains @benchmark() attribute
+        bool is_test : 4;  // module contains @test() attribute
+    }
+}
+
+$assert(DocumentLocalImport.sizeof == 16);
+$assert(DocumentLocalImport.alignof == 8);
 
 struct DocumentLocalSymbol
 {
@@ -40,6 +62,7 @@ fn PositionContext* PositionContext.new_init(Allocator allc, Position pos) @oper
         .cursor = pos,
     };
 
+    ctx.imports.new_init(initial_capacity: 32, allocator: allc);
     ctx.local_sym.new_init(allocator: allc);
     ctx.tokens.new_init(allocator: allc);
     return ctx;
@@ -49,10 +72,102 @@ fn void PositionContext.free(&self, Allocator allc)
 {
     self.tokens.free();
     self.local_sym.free();
+    self.imports.free();
     allc.release(self, false);
 }
 
-macro PositionContext.pop_local_symbols(&self, uint scope_depth)
+<*
+ Processes a context around cursor + current module/imports + all local variables.
+
+ @param [in] full_source_code "full source code of a file"
+ @param [in] ast "current ast representing full_source_code"
+ @require ast != null
+ @require full_source_code.len > 0
+*>
+fn void! PositionContext.process(&self, String full_source_code, Ast* ast)
+{
+    assert(self.decl == null, "double call?");
+
+    AstModule* mod = null;
+    for (AstModule* m = ast.modules; m != null; m = (AstModule*)ast.modules.next) {
+        if (m.next != null && ((AstModule*)m.next).src_line <= self.cursor.line) {
+            // finds a module for this line, inside a file
+            continue;
+        }
+
+        mod = m;
+        break;
+    }
+    assert(mod, "TODO: handle module not found");
+
+    for (AstTypeDef* decl = mod.decls; decl != null; decl = (AstTypeDef*)decl.next) {
+        bool is_local = false;
+        for (AstNode* attr = decl.attributes; attr != null; attr = attr.next) {
+            if (attr.value == "@local") {
+                is_local = true;
+                break;
+            }
+        }
+        if (decl.src_line > self.cursor.line) break;
+
+        if (is_local) {
+            DocumentLocalSymbol sym = {
+                .symbol = decl.value,
+                .type.decl = decl,
+                .pos = {
+                    .line = decl.src_line,
+                    .col = 0
+                },
+            };
+            switch (decl.type) {
+                case FN:
+                case MACRO:
+                    sym.kind = SymbolKind.CALLABLE;
+                case ENUM:
+                case FAULT:
+                case INTERFACE:
+                case STRUCT:
+                case UNION:
+                case BITSTRUCT:
+                case DEF:
+                case DISTINCT:
+                    sym.kind = SymbolKind.TYPE;
+                case CONST:
+                    sym.kind = SymbolKind.CONSTANT;
+                case TYPE_IDENT:
+                case TLOCAL:
+                    sym.kind = SymbolKind.GLOBAL_VAR;
+                default:
+                    sym.kind = SymbolKind.NA;
+
+            }
+            self.local_sym.push(sym);
+        }
+
+        // we might be inside of function/macro scope
+        if (decl.next == null || ((AstTypeDef*)decl.next).src_line > self.cursor.line) {
+            assert(self.decl == null);
+            switch (decl.type) {
+                case FN:
+                case MACRO:
+                    self.decl = decl;
+                    self._process_scope_fn(full_source_code, (AstCallable*)decl)!!;
+                default:
+                    break;
+            }
+        }
+
+    }
+
+}
+
+/*
+*
+*                  PRIVATE METHODS
+*
+*/
+
+macro PositionContext.pop_local_symbols(&self, uint scope_depth) @private
 {
     log::trace("pop_local_symbols with scope_depth > %s", scope_depth);
     while (self.local_sym.len() > 0 && self.local_sym[^1].scope_depth > scope_depth) {
@@ -60,7 +175,7 @@ macro PositionContext.pop_local_symbols(&self, uint scope_depth)
     }
 }
 
-macro PositionContext.push_local_flow(&self, uint current_scope_depth)
+macro PositionContext.push_local_flow(&self, uint current_scope_depth) @private
 {
     assert(self.tokens.len() >= 3);
     assert(self.is_code_flow(&self.tokens[0]));
@@ -201,7 +316,7 @@ macro PositionContext.push_local_flow(&self, uint current_scope_depth)
     }
 }
 
-macro PositionContext.push_local_symbols(&self, uint current_scope_depth)
+macro PositionContext.push_local_symbols(&self, uint current_scope_depth) @private
 {
     if (self.tokens.len() < 3) return;
     if (!self.is_variable_decl(&self.tokens[0])) return;
@@ -250,7 +365,7 @@ macro PositionContext.push_local_symbols(&self, uint current_scope_depth)
     }
 }
 
-macro PositionContext.push_params_symbols(&self, AstCallable* func)
+macro PositionContext.push_params_symbols(&self, AstCallable* func) @private
 {
     for (AstCallableParam* p = func.params; p != null; p = (AstCallableParam*)p.next) {
         DocumentLocalSymbol _sym = {
@@ -267,7 +382,7 @@ macro PositionContext.push_params_symbols(&self, AstCallable* func)
     }
 }
 
-macro bool PositionContext.is_variable_decl(&self, Token* t)
+macro bool PositionContext.is_variable_decl(&self, Token* t) @private
 {
     switch (t.type) {
         case TYPE_IDENT:
@@ -280,7 +395,7 @@ macro bool PositionContext.is_variable_decl(&self, Token* t)
     }
 }
 
-macro bool PositionContext.is_code_flow(&self, Token* t)
+macro bool PositionContext.is_code_flow(&self, Token* t) @private
 {
     switch (t.type) {
         case IF:
@@ -295,7 +410,7 @@ macro bool PositionContext.is_code_flow(&self, Token* t)
 <*
  Enters type/fn scope, at given position. Returns true - is inside {} scope otherwise false when declation part.
 *>
-macro void PositionContext.decl_scope_enter(&self, AstTypeDef* decl)
+macro void PositionContext.decl_scope_enter(&self, AstTypeDef* decl) @private
 {
     assert(decl.src_line <= self.cursor.line);
     self.scope_line = decl.src_line;
@@ -304,14 +419,14 @@ macro void PositionContext.decl_scope_enter(&self, AstTypeDef* decl)
 <*
  Exits from scope, if it didn't match the cursor position
 *>
-macro PositionContext.decl_scope_exit(&self)
+macro PositionContext.decl_scope_exit(&self) @private
 {
     self.scope_line = 0;
     // clear all non local symbols
     self.pop_local_symbols(0);
 }
 
-macro bool PositionContext.decl_scope_found_pos(&self, Token* t)
+macro bool PositionContext.decl_scope_found_pos(&self, Token* t) @private
 {
     assert(self.cursor.line >= self.scope_line);
 
@@ -330,7 +445,7 @@ macro bool PositionContext.decl_scope_found_pos(&self, Token* t)
 
 fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* func) @private
 {
-    log::trace("Checking function scope: %s", func.value);
+    log::trace("Resolving function scope: %s", func.value);
     Lexer lexer;
     NodeParserState state;
     String code_chunk = source[func.istart .. func.iend];
