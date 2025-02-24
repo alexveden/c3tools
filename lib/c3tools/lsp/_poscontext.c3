@@ -80,10 +80,11 @@ fn void PositionContext.free(&self, Allocator allc)
 
  @param [in] full_source_code "full source code of a file"
  @param [in] ast "current ast representing full_source_code"
+ @param [in] proj "current project"
  @require ast != null
  @require full_source_code.len > 0
 *>
-fn void! PositionContext.process(&self, String full_source_code, Ast* ast)
+fn void! PositionContext.process(&self, String full_source_code, Ast* ast, LspProject* proj)
 {
     assert(self.location == NA, "double call?");
 
@@ -160,6 +161,10 @@ fn void! PositionContext.process(&self, String full_source_code, Ast* ast)
 
     }
 
+    if(catch err = self.process_imports(mod, proj)) {
+        log::debug("Context imports error: %s", err);
+        return err?;
+    }
 }
 
 /*
@@ -168,7 +173,12 @@ fn void! PositionContext.process(&self, String full_source_code, Ast* ast)
 *
 */
 
-macro PositionContext.pop_local_symbols(&self, uint scope_depth) @private
+fn void! PositionContext.process_imports(&self, AstModule* mod, LspProject* proj)
+{
+
+}
+
+fn void PositionContext.pop_local_symbols(&self, uint scope_depth) @private
 {
     log::trace("pop_local_symbols with scope_depth > %s", scope_depth);
     while (self.local_sym.len() > 0 && self.local_sym[^1].scope_depth > scope_depth) {
@@ -176,7 +186,7 @@ macro PositionContext.pop_local_symbols(&self, uint scope_depth) @private
     }
 }
 
-macro PositionContext.push_local_flow(&self, uint current_scope_depth) @private
+fn void PositionContext.push_local_flow(&self, uint current_scope_depth) @private
 {
     assert(self.tokens.len() >= 3);
     assert(self.is_code_flow(&self.tokens[0]));
@@ -317,7 +327,7 @@ macro PositionContext.push_local_flow(&self, uint current_scope_depth) @private
     }
 }
 
-macro PositionContext.push_local_symbols(&self, uint current_scope_depth) @private
+fn void PositionContext.push_local_symbols(&self, uint current_scope_depth) @private
 {
     if (self.tokens.len() < 3) return;
     if (!self.is_variable_decl(&self.tokens[0])) return;
@@ -366,7 +376,7 @@ macro PositionContext.push_local_symbols(&self, uint current_scope_depth) @priva
     }
 }
 
-macro PositionContext.push_params_symbols(&self, AstCallable* func) @private
+fn void PositionContext.push_params_symbols(&self, AstCallable* func) @private
 {
     for (AstCallableParam* p = func.params; p != null; p = (AstCallableParam*)p.next) {
         DocumentLocalSymbol _sym = {
@@ -427,7 +437,7 @@ macro PositionContext.decl_scope_exit(&self) @private
     self.pop_local_symbols(0);
 }
 
-macro bool PositionContext.decl_scope_found_pos(&self, Token* t) @private
+fn bool PositionContext.decl_scope_found_pos(&self, Token* t) @private
 {
     assert(self.cursor.line >= self._scope_line);
 

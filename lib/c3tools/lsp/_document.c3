@@ -62,8 +62,9 @@ fn PositionContext*! Document.find_context(&self, Position pos, Allocator allc =
     PositionContext* ctx = PositionContext.new_init(allc, pos);
     assert(ctx != null);
 
-    ctx.process(self.source.str_view(), &self.ast)!;
+    ctx.process(self.source.str_view(), &self.ast, self.proj)!;
     defer catch ctx.free(allc);
+    assert(ctx.location != NA);
 
     return ctx;
 }
