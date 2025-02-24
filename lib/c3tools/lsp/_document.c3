@@ -68,7 +68,7 @@ fn PositionContext*! Document.find_context(&self, Position pos, Allocator allc =
     return ctx;
 }
 
-fn AstTypeDef*! Document.find_type(&self, String type_name) {
+fn AstTypeDef*! Document.find_type(&self, String type_name, PositionContext* ctx) {
     // Look into module types first
 
     return null;

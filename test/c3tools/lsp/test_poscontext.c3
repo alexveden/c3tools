@@ -5,7 +5,7 @@ import c3tools::ast;
 fn void test_position()
 {
     PositionContext ctx = { .cursor = {.line = 1, .col = 3} };
-    test::eq(ctx.scope_line, 0);
+    test::eq(ctx._scope_line, 0);
 
     Token t = { .row = 0, .col = 0, .value = "{" };
     test::eq(t.value.len, 1);
@@ -236,7 +236,7 @@ fn void test_position_with_lexer_scope()
 
     AstTypeDef decl = {.src_line = 1};
     ctx.decl_scope_enter(&decl);
-    test::eq(ctx.scope_line, 1);
+    test::eq(ctx._scope_line, 1);
 
     Token t;
     while LOOP: (lexer.next_token()) {
@@ -246,7 +246,7 @@ fn void test_position_with_lexer_scope()
     test::eq(t.value, "main");
 
     ctx.decl_scope_exit();
-    test::eq(ctx.scope_line, 0);
+    test::eq(ctx._scope_line, 0);
 }
 
 fn void test_position_while_symbols()

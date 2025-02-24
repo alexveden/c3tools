@@ -7,17 +7,15 @@ import std::collections::map;
 
 struct PositionContext
 {
-    Position cursor;
+    Position cursor;  // current cursor position
     PositionLocation location;  // GLOBAL, LOCAL, DECL
     AstTypeDef* decl;  // pointer to decl type context, or null
-    uint scope_line;
+    uint _scope_line;  // scope adjusted line for valid symbol line numbers
 
     // There are could be multiple modules in a file, therefore we find one near cursor context
     DocumentLocalImport mod;  // module my_mod::name;
     List(<DocumentLocalImport>) imports;  // all imports of a module
-
-    //Collection of symbols for open module context, from the beginning to the cursor
-    List(<DocumentLocalSymbol>) local_sym;
+    List(<DocumentLocalSymbol>) local_sym;  // local variables in the scope
 
     // Statement tokens around cursor ( typically from last '{' or ';' )
     List(<Token>) tokens;
@@ -413,7 +411,7 @@ macro bool PositionContext.is_code_flow(&self, Token* t) @private
 macro void PositionContext.decl_scope_enter(&self, AstTypeDef* decl) @private
 {
     assert(decl.src_line <= self.cursor.line);
-    self.scope_line = decl.src_line;
+    self._scope_line = decl.src_line;
 }
 
 <*
@@ -421,17 +419,17 @@ macro void PositionContext.decl_scope_enter(&self, AstTypeDef* decl) @private
 *>
 macro PositionContext.decl_scope_exit(&self) @private
 {
-    self.scope_line = 0;
+    self._scope_line = 0;
     // clear all non local symbols
     self.pop_local_symbols(0);
 }
 
 macro bool PositionContext.decl_scope_found_pos(&self, Token* t) @private
 {
-    assert(self.cursor.line >= self.scope_line);
+    assert(self.cursor.line >= self._scope_line);
 
     // restore original source code line
-    t.row += self.scope_line;
+    t.row += self._scope_line;
 
     if (t.row >= self.cursor.line) {
         if (t.row == self.cursor.line) {
