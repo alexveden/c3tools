@@ -521,3 +521,21 @@ fn void main()
     int x = $typeof((int[?]){1, 2, 3}).len;
     result = mem::gather(y, (bool[<2>]){true, false}, (int[<2>]){10, 20});
 }
+================================================================================
+new_designated_initializers_with_call
+================================================================================
+fn void! SymbolCache2.init(&self, Allocator alloc, uint capacity)
+{
+    *self = {
+        .items_capacity = capacity,
+        .items = alloc::acquire(SymbolItem2.sizeof,ZERO,SymbolItem2.alignof)!,
+    };
+}
+--------------------------------------------------------------------------------
+fn void! SymbolCache2.init(&self, Allocator alloc, uint capacity)
+{
+    *self = {
+        .items_capacity = capacity,
+        .items = alloc::acquire(SymbolItem2.sizeof, ZERO, SymbolItem2.alignof)!,
+    };
+}

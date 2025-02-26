@@ -26,6 +26,7 @@ enum SymbolKind
 
 fault LspError {
     SYMBOL_NOT_FOUND,
+    NAME_TOO_LONG,
 }
 
 enum PositionLocation {
