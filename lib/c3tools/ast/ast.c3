@@ -13,10 +13,10 @@ struct Ast
     AstModule* modules;
     allocator::DynamicArenaAllocator* _allocator;
     Lexer lexer;
-    List(<NodeParserState>) state_stack;
+    List{NodeParserState} state_stack;
 }
 
-def NodeParser = fn bool (Ast* ast, AstNode* node, Token* t, NodeParserState* state);
+alias NodeParser = fn bool (Ast* ast, AstNode* node, Token* t, NodeParserState* state);
 
 struct NodeParserState
 {
@@ -54,7 +54,7 @@ struct AstModule
 struct AstTypeDef
 {
     inline AstNode node;
-    AstModule* mod;  // module which owns the type def
+    AstModule* mod;  // module which owns the type alias
     AstNode* attributes;
     AstDoc* docs;
     AstNode* ftype;  // field or function return type
@@ -212,7 +212,7 @@ fn Ast parse(
     if (allc == null) {
         // typically this will be actual only for tests
         self._allocator = mem::alloc(DynamicArenaAllocator);
-        self._allocator.init(1024, allocator::temp());
+        self._allocator.init(tmem, 1024);
     } else {
         self._allocator = allc;
     }
@@ -229,7 +229,7 @@ fn Ast parse(
     );
     current_module.file_path = self.path;
 
-    self.state_stack.new_init();
+    self.state_stack.init(mem);
     defer self.state_stack.free();
 
     while LOOP: (self.lexer.next_token()) {
@@ -264,8 +264,13 @@ fn Ast parse(
                     docstring = null;  // reset all previous docs
                     node_fn = &Ast.parse_docstring;
                     node = self.@allc_add(AstDoc, &docstring, &self.lexer.token);
+                case FAULTDEF:
+                    node_fn = &Ast.parse_faultdef;
+                    node = self.@allc_add(
+                        AstTypeDefEnumerable, &current_module.decls, &self.lexer.token
+                    );
+                    ((AstTypeDefEnumerable*)node).docs = docstring;
                 case ENUM:
-                case FAULT:
                     node_fn = &Ast.parse_enumerable;
                     node = self.@allc_add(
                         AstTypeDefEnumerable, &current_module.decls, &self.lexer.token
@@ -285,8 +290,8 @@ fn Ast parse(
                         AstTypeDefStructural, &current_module.decls, &self.lexer.token
                     );
                     ((AstTypeDefStructural*)node).docs = docstring;
-                case DEF:
-                case DISTINCT:
+                case ALIAS:
+                case TYPEDEF:
                     node_fn = &Ast.parse_typedef;
                     node = self.@allc_add(AstTypeDef, &current_module.decls, &self.lexer.token);
                     ((AstTypeDef*)node).docs = docstring;
@@ -304,7 +309,7 @@ fn Ast parse(
             }
 
             assert(self.state_stack.len() == 0);
-            self.state_stack.push(NodeParserState {});
+            self.state_stack.push({});
         }
 
         if (node_fn(&self, node, &self.lexer.token, &self.state_stack[0])) {
@@ -312,7 +317,7 @@ fn Ast parse(
             switch (node.type) {
                 case MODULE:
                     assert(node == current_module);
-                    DString mname = dstring::temp_new();
+                    DString mname = dstring::temp();
                     node.value = self.@allc_str(self.@node_join(current_module.name, mname, "::"));
                     current_module.hash.init();
                     current_module.hash.update(node.value);

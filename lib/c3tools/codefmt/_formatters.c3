@@ -10,7 +10,7 @@ import std::collections::list;
 <*
  Returns appropriate formatter function/state for global level statements
 *>
-fn CodeFmtFn! CodeFmt.global_formatter_dispatch(CodeFmt* self, Token* t) @private
+fn CodeFmtFn? CodeFmt.global_formatter_dispatch(CodeFmt* self, Token* t) @private
 {
     switch (t.type) {
         case FN:
@@ -20,8 +20,9 @@ fn CodeFmtFn! CodeFmt.global_formatter_dispatch(CodeFmt* self, Token* t) @privat
         case UNION:
         case BITSTRUCT:
             return &CodeFmt.format_structural;
+        case FAULTDEF:
+            return &CodeFmt.format_faultdef;
         case ENUM:
-        case FAULT:
             return &CodeFmt.format_enumerable;
         case INTERFACE:
             return &CodeFmt.format_interface;
@@ -32,8 +33,8 @@ fn CodeFmtFn! CodeFmt.global_formatter_dispatch(CodeFmt* self, Token* t) @privat
             break;
         case EXTERN:
             return &CodeFmt.format_generic_extern;
-        case DEF:
-        case DISTINCT:
+        case ALIAS:
+        case TYPEDEF:
         case MODULE:
         case CONST:
         case IMPORT:
@@ -46,7 +47,7 @@ fn CodeFmtFn! CodeFmt.global_formatter_dispatch(CodeFmt* self, Token* t) @privat
 <*
  Returns special formatter function for in-scope token.
 *>
-fn CodeFmtFn! CodeFmt.local_formatter_dispatch(CodeFmt* self, Token* t) @private
+fn CodeFmtFn? CodeFmt.local_formatter_dispatch(CodeFmt* self, Token* t) @private
 {
     switch (t.type) {
         case IF:
@@ -71,7 +72,7 @@ fn CodeFmtFn! CodeFmt.local_formatter_dispatch(CodeFmt* self, Token* t) @private
 }
 
 <* Generic comment processor if there is not cache_statement pending + fmt: off handler *>
-fn bool! CodeFmt.format_comment_or_empty(&self, NodeParserState* state, Token* t)
+fn bool? CodeFmt.format_comment_or_empty(&self, NodeParserState* state, Token* t)
 {
     if (t.type == COMMENT_SINGLE) {
         if (t.value.starts_with("// fmt: off") && !self._is_paused) {
@@ -177,7 +178,7 @@ fn bool! CodeFmt.format_comment_or_empty(&self, NodeParserState* state, Token* t
 <*
  Formatter for generic file contents
 *>
-fn bool! CodeFmt.format_global_file_scope(CodeFmt* self, Token* t, NodeParserState* state) @private
+fn bool? CodeFmt.format_global_file_scope(CodeFmt* self, Token* t, NodeParserState* state) @private
 {
     // initialization with null token
     if (state.current_state == INVALID_TOKEN) {
@@ -226,7 +227,7 @@ fn bool! CodeFmt.format_global_file_scope(CodeFmt* self, Token* t, NodeParserSta
 
  Format steps: format_fn_args -> format_code_scope -> foreach(format_generic_statement: statements)
 *>
-fn bool! CodeFmt.format_fn(CodeFmt* self, Token* t, NodeParserState* state) @private
+fn bool? CodeFmt.format_fn(CodeFmt* self, Token* t, NodeParserState* state) @private
 {
     assert(t.type != EMPTY_LINE);
 
@@ -350,7 +351,7 @@ fn bool! CodeFmt.format_fn(CodeFmt* self, Token* t, NodeParserState* state) @pri
 <*
  Formatting fn/macro arguments 
 *>
-fn bool! CodeFmt.format_fn_args(CodeFmt* self, Token* t, NodeParserState* state) @private
+fn bool? CodeFmt.format_fn_args(CodeFmt* self, Token* t, NodeParserState* state) @private
 {
     assert(t.type != EMPTY_LINE);
 
@@ -394,7 +395,7 @@ fn bool! CodeFmt.format_fn_args(CodeFmt* self, Token* t, NodeParserState* state)
 <*
  Formatting generic code scope ({ ... } inside a function)
 *>
-fn bool! CodeFmt.format_code_scope(CodeFmt* self, Token* t, NodeParserState* state) @private
+fn bool? CodeFmt.format_code_scope(CodeFmt* self, Token* t, NodeParserState* state) @private
 {
     assert(t.type != EMPTY_LINE);
 
@@ -498,7 +499,7 @@ fn bool! CodeFmt.format_code_scope(CodeFmt* self, Token* t, NodeParserState* sta
 <*
  Formatting individual (generic statements) ending with ;
 *>
-fn bool! CodeFmt.format_generic_statement(CodeFmt* self, Token* t, NodeParserState* state) @private
+fn bool? CodeFmt.format_generic_statement(CodeFmt* self, Token* t, NodeParserState* state) @private
 {
     assert(t.type != EMPTY_LINE);
 
@@ -567,9 +568,17 @@ fn bool! CodeFmt.format_generic_statement(CodeFmt* self, Token* t, NodeParserSta
                             self.write(" ");
                             return self.push_run_state(&CodeFmt.format_code_scope, t);
                         case FN:
+                            // distinguish `foo(List{int} x) {...}` and `foo() { ... }`
+                            if (state.last_token == TYPE_IDENT) {
+                                self.cache_statement_dump()!;
+                                return self.push_run_state(&CodeFmt.format_generic_type_scope, t);
+                            }
                             self.trace("fn foo() { inline enter");
                             self.cache_statement_dump()!;
-                            self.write(" ");
+                            if (!self.is_prev_scope_generic) {
+                                self.write(" ");
+                            }
+                            self.is_prev_scope_generic = false;
                             return self.push_run_state(&CodeFmt.format_code_scope, t);
                         case FOR:
                         case DO:
@@ -684,7 +693,7 @@ fn bool! CodeFmt.format_generic_statement(CodeFmt* self, Token* t, NodeParserSta
 <*
  Formatting for extern ...
 *>
-fn bool! CodeFmt.format_generic_extern(CodeFmt* self, Token* t, NodeParserState* state) @private
+fn bool? CodeFmt.format_generic_extern(CodeFmt* self, Token* t, NodeParserState* state) @private
 {
     assert(t.type != EMPTY_LINE);
 
@@ -715,7 +724,7 @@ fn bool! CodeFmt.format_generic_extern(CodeFmt* self, Token* t, NodeParserState*
 <*
  Formatting of generic code flow statement block (for, while, if, foreach, switch, defer)
 *>
-fn bool! CodeFmt.format_statement_code_flow(CodeFmt* self, Token* t, NodeParserState* state) @private
+fn bool? CodeFmt.format_statement_code_flow(CodeFmt* self, Token* t, NodeParserState* state) @private
 {
     assert(state.initial_token != INVALID_TOKEN);
     assert(t.type != EMPTY_LINE);
@@ -916,7 +925,7 @@ fn bool CodeFmt.format_docstring_text_write(&self, Token* t)
 <*
  Formatting generic doc string with contracts
 *>
-fn bool! CodeFmt.format_docstring(CodeFmt* self, Token* t, NodeParserState* state) @private
+fn bool? CodeFmt.format_docstring(CodeFmt* self, Token* t, NodeParserState* state) @private
 {
     assert(t.type != EMPTY_LINE);
 
@@ -997,6 +1006,7 @@ fn bool! CodeFmt.format_docstring(CodeFmt* self, Token* t, NodeParserState* stat
                     self.newline();
                     state.transition(SCOPE);
                 case BANG:
+                case QUESTION:
                     self.write("%s", t.value);
                 case TYPE_IDENT:
                     self.write(" %s", t.value);
@@ -1035,7 +1045,7 @@ fn bool! CodeFmt.format_docstring(CodeFmt* self, Token* t, NodeParserState* stat
 <*
  Formatting $switch: $case / $default scopes
 *>
-fn bool! CodeFmt.format_comptime_switch_body(CodeFmt* self, Token* t, NodeParserState* state) @private
+fn bool? CodeFmt.format_comptime_switch_body(CodeFmt* self, Token* t, NodeParserState* state) @private
 {
     assert(t.type != EMPTY_LINE);
     assert(state.initial_token != INVALID_TOKEN);
@@ -1123,7 +1133,7 @@ fn bool! CodeFmt.format_comptime_switch_body(CodeFmt* self, Token* t, NodeParser
 <*
  Formatting of compile time code flow statement block ($for, $if, $foreach, $switch)
 *>
-fn bool! CodeFmt.format_comptime_code_flow(CodeFmt* self, Token* t, NodeParserState* state) @private
+fn bool? CodeFmt.format_comptime_code_flow(CodeFmt* self, Token* t, NodeParserState* state) @private
 {
     assert(t.type != EMPTY_LINE);
     assert(state.initial_token != INVALID_TOKEN);
@@ -1241,7 +1251,7 @@ fn bool! CodeFmt.format_comptime_code_flow(CodeFmt* self, Token* t, NodeParserSt
 }
 
 <* Asm block with automatically disabled formatting *>
-fn bool! CodeFmt.asm_non_fmt_block(CodeFmt* self, Token* t, NodeParserState* state) @private
+fn bool? CodeFmt.asm_non_fmt_block(CodeFmt* self, Token* t, NodeParserState* state) @private
 {
     assert(t.type != EMPTY_LINE);
 
@@ -1281,7 +1291,7 @@ fn bool! CodeFmt.asm_non_fmt_block(CodeFmt* self, Token* t, NodeParserState* sta
 <*
  Formatting asm() and asm { block }
 *>
-fn bool! CodeFmt.format_asm(CodeFmt* self, Token* t, NodeParserState* state) @private
+fn bool? CodeFmt.format_asm(CodeFmt* self, Token* t, NodeParserState* state) @private
 {
     assert(t.type != EMPTY_LINE);
 
@@ -1327,7 +1337,7 @@ fn bool! CodeFmt.format_asm(CodeFmt* self, Token* t, NodeParserState* state) @pr
 <*
  Formatter for struct / union / bitstruct contents
 *>
-fn bool! CodeFmt.format_structural(CodeFmt* self, Token* t, NodeParserState* state) @private
+fn bool? CodeFmt.format_structural(CodeFmt* self, Token* t, NodeParserState* state) @private
 {
     assert(t.type != EMPTY_LINE);
 
@@ -1376,7 +1386,7 @@ fn bool! CodeFmt.format_structural(CodeFmt* self, Token* t, NodeParserState* sta
 <*
  Formatter for struct / union / bitstruct contents
 *>
-fn bool! CodeFmt.format_structural_scope(CodeFmt* self, Token* t, NodeParserState* state) @private
+fn bool? CodeFmt.format_structural_scope(CodeFmt* self, Token* t, NodeParserState* state) @private
 {
     assert(t.type != EMPTY_LINE);
 
@@ -1391,7 +1401,23 @@ fn bool! CodeFmt.format_structural_scope(CodeFmt* self, Token* t, NodeParserStat
         case SCOPE:  // struct scope {}
             self.trace("SCOPE");
             switch (t.type) {
+                case LBRACE:
+                    if (state.last_token == TYPE_IDENT) {
+                        // Inside a struct scope, TYPE_IDENT followed by LBRACE starts a generic type list scope.
+                        self.cache_statement_dump()!;
+                        return self.push_run_state(&CodeFmt.format_generic_type_scope, t);
+                    } else {
+                        if (self.cache_statement_len() == 0) {
+                            self.newline();
+                        }
+                        self.cache_statement_add(state, t);
+                    }
                 case RBRACE:
+                    if (self.is_prev_scope_generic) {
+                        // Is end of generic type list, rather than end of struct scope.
+                        self.write(" ");
+                        break;
+                    }
                     self.dedent()!;
                     self.newline();
                     self.write("}");
@@ -1415,9 +1441,10 @@ fn bool! CodeFmt.format_structural_scope(CodeFmt* self, Token* t, NodeParserStat
                 case DOCS_END:
                     break;
                 default:
-                    if (self.cache_statement_len() == 0) {
+                    if (self.cache_statement_len() == 0 && !self.is_prev_scope_generic) {
                         self.newline();
                     }
+                    self.is_prev_scope_generic = false;
                     self.cache_statement_add(state, t);
             }
         default:
@@ -1427,15 +1454,96 @@ fn bool! CodeFmt.format_structural_scope(CodeFmt* self, Token* t, NodeParserStat
 }
 
 <*
- Formatter for enums, faults
+ Formatter for generic type list
 *>
-fn bool! CodeFmt.format_enumerable(CodeFmt* self, Token* t, NodeParserState* state) @private
+fn bool? CodeFmt.format_generic_type_scope(CodeFmt* self, Token* t, NodeParserState* state) @private
 {
     assert(t.type != EMPTY_LINE);
 
     switch STATE: (state.check(t)) {
         case INVALID_TOKEN:  // initial state
-            assert(t.type == ENUM || t.type == FAULT);
+            assert(t.type == LBRACE);
+            self.trace("ENTRY");
+            self.write("{");
+            state.transition(SCOPE);
+        case SCOPE:  // generic scope {}
+            self.trace("SCOPE");
+            switch (t.type) {
+                case LBRACE:
+                    // Nested generic type list
+                    if (state.last_token == TYPE_IDENT) {
+                        self.cache_statement_dump()!;
+                        return self.push_run_state(&CodeFmt.format_generic_type_scope, t);
+                    }
+                case RBRACE:
+                    if (state.scope_depth == 0) {
+                        self.trace("EXIT");
+                        self.cache_statement_dump()!;
+                        self.write("}");
+                        self.is_prev_scope_generic = true;
+                        return true;
+                    }
+                default:
+                    self.cache_statement_add(state, t);
+            }
+        default:
+            unreachable();
+    }
+    return false;
+}
+
+<*
+ Formatter for faults
+*>
+fn bool? CodeFmt.format_faultdef(CodeFmt* self, Token* t, NodeParserState* state) @private
+{
+    assert(t.type != EMPTY_LINE);
+
+    switch STATE: (state.check(t)) {
+        case INVALID_TOKEN:  // initial state
+            assert(t.type == FAULTDEF);
+            self.trace("ENTRY");
+            self.write("%s", t.value);
+            self.indent();
+            state.transition(IDENT);
+        case IDENT:  // fault names
+            self.trace("IDENT");
+            switch (t.type) {
+                case CONST_IDENT:
+                    self.newline();
+                    self.write("%s", t.value);
+                case COMMA:
+                    self.write("%s", t.value);
+                case AT_IDENT:  // attrs
+                    self._lexer.extend_current_attribute();
+                    self.newline();
+                    self.write("%s", t.value);
+                case EOS:
+                    self.write(";");
+                    state.transition(EOF);
+                default:
+                    break;
+            }
+        case EOF:
+            self.trace("EXIT");
+            self.dedent()!;
+            return true;
+        default:
+            unreachable();
+    }
+    return false;
+}
+
+<*
+ Formatter for enums
+*>
+fn bool? CodeFmt.format_enumerable(CodeFmt* self, Token* t, NodeParserState* state) @private
+{
+    assert(t.type != EMPTY_LINE);
+
+    switch STATE: (state.check(t)) {
+        case INVALID_TOKEN:  // initial state
+            assert(t.type == ENUM);
             self.trace("ENTRY");
             self.write("%s", t.value);
             state.transition(TYPE_IDENT);
@@ -1522,7 +1630,7 @@ fn bool! CodeFmt.format_enumerable(CodeFmt* self, Token* t, NodeParserState* sta
 <*
  Formatter for interfaces
 *>
-fn bool! CodeFmt.format_interface(CodeFmt* self, Token* t, NodeParserState* state) @private
+fn bool? CodeFmt.format_interface(CodeFmt* self, Token* t, NodeParserState* state) @private
 {
     assert(t.type != EMPTY_LINE);
 

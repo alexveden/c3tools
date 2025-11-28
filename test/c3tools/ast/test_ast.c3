@@ -15,7 +15,7 @@ fn void test_node() {
     return 1;
 }
 `;
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
 
     String path = "foo.c3";
     Ast ast = ast::parse(contents.str_view(), path, print_lex: true);
@@ -54,7 +54,7 @@ fn void test_node() {
 fn void test_module_no_attr()
 {
     String code = `module test::std::c3lang::ast;`;
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
 
     String path = "foo.c3";
     Ast ast = ast::parse(contents.str_view(), path);
@@ -75,7 +75,7 @@ fn void test_module_imports()
 
    module test::std::c3lang::ast; // new module
    `;
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
 
     String path = "foo.c3";
     Ast ast = ast::parse(contents.str_view(), path);
@@ -191,7 +191,7 @@ fn void test_node() {
     return 1;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -220,11 +220,11 @@ fn void test_node() {
 fn void test_func_generic_ret_type()
 {
     String code = `module test::std::c3lang::ast;
-fn List(<int>) test_node() {
+fn List{int} test_node() {
     return 1;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -238,7 +238,7 @@ fn List(<int>) test_node() {
 
     test::eq(func.type, TokenType.FN);
     test::eq(ast.@node_join(func.name, contents), "test_node");
-    test::eq(ast.@node_join(func.ftype, contents), "List,(<,int,>)");
+    test::eq(ast.@node_join(func.ftype, contents), "List,{,int,}");
     test::eq(func.params, null);
 
     io::printf("\n\n``%s``", code[func.istart .. math::min((isz)func.iend, (isz)(code.len - 1))]);
@@ -254,7 +254,7 @@ fn int[<2>] test_node() {
     return 1;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -284,7 +284,7 @@ fn MyType* test_node() {
     return 1;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -310,11 +310,11 @@ fn MyType* test_node() {
 fn void test_func_params()
 {
     String code = `module test::std::c3lang::ast;
-fn void test_node(int a, List(<int>) b) @test @inline @if(env::LIBC) {
+fn void test_node(int a, List{int} b) @test @inline @if(env::LIBC) {
     return 1;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -342,7 +342,7 @@ fn void test_node(int a, List(<int>) b) @test @inline @if(env::LIBC) {
     param = (AstCallableParam*)ast.@node_at(func.params, 1);
     test::eq(param.type, TokenType.VAR);
     test::eq(param.value, "b");
-    test::eq(ast.@node_join(param.param_type, contents), "List,(<,int,>)");
+    test::eq(ast.@node_join(param.param_type, contents), "List,{,int,}");
 
     test::ne(func.attributes, null);
     test::eq(ast.@node_len(func.attributes), 3);
@@ -361,7 +361,7 @@ fn void test_import()
    import test::std::c3lang::ast::foo @test @if(env::FOO) ;
    import single_mod;
    `;
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
 
     String path = "foo.c3";
     Ast ast = ast::parse(contents.str_view(), path);
@@ -396,7 +396,7 @@ fn void test_docstring_module()
 <* My module *>
 module test::std::c3lang::ast;
    `;
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
 
     String path = "foo.c3";
     Ast ast = ast::parse(contents.str_view(), path, true);
@@ -427,7 +427,7 @@ fn void test_node() {
     return 1;
 }
    `;
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
 
     String path = "foo.c3";
     Ast ast = ast::parse(contents.str_view(), path, true);
@@ -457,12 +457,12 @@ My module
 @test
 @param [&inout] foo "some info"
 @return "some stuff"
-@return! Fault.SOME,IoError.ANOTHER 
+@return? Fault.SOME,IoError.ANOTHER 
 @requre a > 0, a < d
 *>
 module test::std::c3lang::ast;
    `;
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
 
     String path = "foo.c3";
     Ast ast = ast::parse(contents.str_view(), path, true);
@@ -504,7 +504,7 @@ module test::std::c3lang::ast;
     contract = ast.@node_at(m.docs.contracts, 4);
     test::eq(contract.value, "@return");
     test::eq(contract.type, TokenType.AT_IDENT);
-    test::eq(ast.@node_join(contract.items, contents), `!,Fault,.,SOME,,,IoError,.,ANOTHER`);
+    test::eq(ast.@node_join(contract.items, contents), `?,Fault,.,SOME,,,IoError,.,ANOTHER`);
 
     contract = ast.@node_at(m.docs.contracts, 5);
     test::eq(contract.value, "@requre");
@@ -520,7 +520,7 @@ fn void test_node(int a, int b = 2) @test @inline @if(env::LIBC) {
     return 1;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -567,7 +567,7 @@ fn MyType* MyFoo.test_node(&self) {
     return 1;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -602,9 +602,9 @@ fn MyType* MyFoo.test_node(&self) {
 fn void test_one_linefunc()
 {
     String code = `module test::std::c3lang::ast;
-fn char! String.to_uchar(s, int base = 10) @inline @test => s.@to_integer(char, base) @foo;
+fn char? String.to_uchar(s, int base = 10) @inline @test => s.@to_integer(char, base) @foo;
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -617,7 +617,7 @@ fn char! String.to_uchar(s, int base = 10) @inline @test => s.@to_integer(char, 
     test::ne(func, null);
 
     test::eq(func.type, TokenType.FN);
-    test::eq(ast.@node_join(func.ftype, contents), "char,!");
+    test::eq(ast.@node_join(func.ftype, contents), "char,?");
     test::eq(ast.@node_join(func.name, contents), "String,to_uchar");
     test::eq(ast.@node_join(func.attributes, contents), "@inline,@test");
     test::ne(func.params, null);
@@ -649,7 +649,7 @@ macro MyFoo.@test_macro(self) {
     return 1;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -683,11 +683,11 @@ macro MyFoo.@test_macro(self) {
 fn void test_macro_type_with_ret_type()
 {
     String code = `module test::std::c3lang::ast;
-macro MyType(<$it>) MyFoo.@test_macro(self) {
+macro MyType{$it} MyFoo.@test_macro(self) {
     return 1;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -700,7 +700,7 @@ macro MyType(<$it>) MyFoo.@test_macro(self) {
     test::ne(func, null);
 
     test::eq(func.type, TokenType.MACRO);
-    test::eq(ast.@node_join(func.ftype, contents), "MyType,(<,$it,>)");
+    test::eq(ast.@node_join(func.ftype, contents), "MyType,{,$it,}");
     test::eq(ast.@node_join(func.name, contents), "MyFoo,@test_macro");
 
     test::eq(ast.@node_len(func.params), 1);
@@ -725,7 +725,7 @@ macro @test_macro(self) {
     return 1;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -764,7 +764,7 @@ macro @test_macro(Type* #self, $bar) {
     return 1;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -808,7 +808,7 @@ macro @test_macro(double... a, ...args) {
     return 1;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -852,7 +852,7 @@ macro @test_macro(Type* #self @unused, $bar @export("foo") @ok) {
     return 1;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -901,7 +901,7 @@ macro @for_each(list; @body(it))
         @body(x);
     }
 }//`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -949,7 +949,7 @@ enum Foo {
     FOO = SOME_OTHER_CONST,
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -996,7 +996,7 @@ enum Foo : int {
     FOO = SOME_OTHER_CONST,
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -1043,7 +1043,7 @@ enum Foo : int (String desc, bool active, Position pos) @test @if(env:FOO) {
     FOO = SOME_OTHER_CONST,
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -1082,17 +1082,17 @@ enum Foo : int (String desc, bool active, Position pos) @test @if(env:FOO) {
     test::eq(enum_type.iend, code.len - 4);
 }
 
-fn void test_fault_type()
+fn void test_faultdef_parser()
 {
     String code = `module test::std::c3lang::ast;
-fault SomeFault @local @if(env::FOO)
-{
+faultdef
     A,
-    RUNNING    = { OtherEnum.FAILING, true,  {12,22} },
-    FOO = SOME_OTHER_CONST,
-}
+    RUNNING,
+    FOO
+    @local @if(env::FOO)
+    ;
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -1101,35 +1101,34 @@ fault SomeFault @local @if(env::FOO)
     AstModule* m = ast.@node_at(ast.modules, 0);
     test::ne(m, null);
 
-    AstTypeDefEnumerable* enum_type = (AstTypeDefEnumerable*)ast.@node_at(m.decls, 0);
-    test::ne(enum_type, null);
+    AstTypeDefEnumerable* fault_type = (AstTypeDefEnumerable*)ast.@node_at(m.decls, 0);
+    test::ne(fault_type, null);
 
-    test::eq(enum_type.type, TokenType.FAULT);
-    test::eq(enum_type.value, "SomeFault");
+    test::eq(fault_type.type, TokenType.FAULTDEF);
 
-    test::eq(ast.@node_join(enum_type.attributes, contents), "@local,@if(env::FOO)");
+    test::eq(ast.@node_join(fault_type.attributes, contents), "@local,@if(env::FOO)");
 
-    test::eq(ast.@node_len(enum_type.values), 3);
+    test::eq(ast.@node_len(fault_type.values), 3);
     AstNode* eval;
 
-    eval = ast.@node_at(enum_type.values, 0);
+    eval = ast.@node_at(fault_type.values, 0);
     test::eq(eval.type, TokenType.CONST_IDENT);
     test::eq(eval.value, "A");
 
-    eval = ast.@node_at(enum_type.values, 1);
+    eval = ast.@node_at(fault_type.values, 1);
     test::eq(eval.type, TokenType.CONST_IDENT);
     test::eq(eval.value, "RUNNING");
 
-    eval = ast.@node_at(enum_type.values, 2);
+    eval = ast.@node_at(fault_type.values, 2);
     test::eq(eval.type, TokenType.CONST_IDENT);
     test::eq(eval.value, "FOO");
 
     io::printf(
-        "\n\n``%s``", code[enum_type.istart .. math::min((isz)enum_type.iend, (isz)(code.len - 1))]
+        "\n\n``%s``", code[fault_type.istart .. math::min((isz)fault_type.iend, (isz)(code.len - 1))]
     );
-    test::eq(enum_type.istart, 31);
-    test::eq(code[enum_type.iend], '}');
-    test::eq(enum_type.iend, code.len - 4);
+    test::eq(fault_type.istart, 31);
+    test::eq(code[fault_type.iend], ';');
+    test::eq(fault_type.iend, code.len - 4);
 }
 
 fn void test_interface_type()
@@ -1137,10 +1136,10 @@ fn void test_interface_type()
     String code = `module test::std::c3lang::ast;
 interface NodeI @local {
     fn bool foo(Ast* ast, AstNode* node, Token* t) @local;
-    fn List(<int>) bar() @local;
+    fn List{int} bar() @local;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -1189,7 +1188,7 @@ interface NodeI @local {
     test::ne(func, null);
 
     test::eq(func.type, TokenType.FN);
-    test::eq(ast.@node_join(func.ftype, contents), `List,(<,int,>)`);
+    test::eq(ast.@node_join(func.ftype, contents), `List,{,int,}`);
     test::eq(ast.@node_join(func.name, contents), "bar");
     test::eq(ast.@node_join(func.attributes, contents), "@local");
 
@@ -1213,10 +1212,10 @@ interface NodeI @local {
     *>
     fn bool foo(Ast* ast, AstNode* node, Token* t) @local;
     <* another doc string *>
-    fn List(<int>) bar() @local;
+    fn List{int} bar() @local;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -1266,7 +1265,7 @@ interface NodeI @local {
     test::ne(func, null);
 
     test::eq(func.type, TokenType.FN);
-    test::eq(ast.@node_join(func.ftype, contents), `List,(<,int,>)`);
+    test::eq(ast.@node_join(func.ftype, contents), `List,{,int,}`);
     test::eq(ast.@node_join(func.name, contents), "bar");
     test::eq(ast.@node_join(func.attributes, contents), "@local");
     test::eq(ast.@node_join(func.docs, contents), "<* another doc string ");
@@ -1290,7 +1289,7 @@ struct MyStruct @local {
     MyType b @test;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -1345,10 +1344,10 @@ struct MyStruct @local {
     <* some stuff *>
     int a;
     <* another doc *>
-    List(<MyType>) b;
+    List{MyType} b;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -1382,7 +1381,7 @@ struct MyStruct @local {
     test::ne(member, null);
     test::eq(member.type, TokenType.TYPE_IDENT);
     test::eq(member.value, "b");
-    test::eq(ast.@node_join(member.ftype, contents), "List,(<,MyType,>)");
+    test::eq(ast.@node_join(member.ftype, contents), "List,{,MyType,}");
     test::eq(ast.@node_join(member.attributes, contents), "");
     test::eq(ast.@node_join(member.docs, contents), "<* another doc ");
 
@@ -1407,7 +1406,7 @@ struct MyStruct @local {
     int b @test;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -1477,7 +1476,7 @@ struct MyStruct @local {
     int b @test;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -1545,7 +1544,7 @@ struct MyStruct @local {
     int b @test;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -1645,7 +1644,7 @@ struct MyStruct @local {
     int b @test;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -1704,11 +1703,11 @@ fn void test_struct_inline()
     String code = `module test::std::c3lang::ast;
 struct MyStruct @local {
     <*inline doc*>
-    inline List(<int>) base @test;
+    inline List{int} base @test;
     int b @test;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -1735,7 +1734,7 @@ struct MyStruct @local {
     test::ne(member, null);
     test::eq(member.type, TokenType.INLINE);
     test::eq(member.value, "base");
-    test::eq(ast.@node_join(member.ftype, contents), `List,(<,int,>)`);
+    test::eq(ast.@node_join(member.ftype, contents), `List,{,int,}`);
 
     test::eq(ast.@node_join(member.attributes, contents), "@test");
     test::eq(ast.@node_join(member.docs, contents), `<*inline doc`);
@@ -1770,7 +1769,7 @@ union MyUnion @local {
     int b @test;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -1831,7 +1830,7 @@ struct MyUnion @local {
     }
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -1889,7 +1888,7 @@ bitstruct MyBit @local : char
     bool c : 7;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -1948,7 +1947,7 @@ struct MyBit {
     }
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -1988,13 +1987,13 @@ struct MyBit {
     test::eq(struct_type.iend, code.len - 4);
 }
 
-fn void test_def()
+fn void test_alias()
 {
     String code = `module test::std::c3lang::ast;
-<*def doc*>
-def Int32 = int;
+<*alias doc*>
+alias Int32 = int;
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -2006,29 +2005,29 @@ def Int32 = int;
     AstTypeDefStructural* struct_type = (AstTypeDefStructural*)ast.@node_at(m.decls, 0);
     test::ne(struct_type, null);
 
-    test::eq(struct_type.type, TokenType.DEF);
+    test::eq(struct_type.type, TokenType.ALIAS);
     test::eq(struct_type.value, "Int32");
 
     test::eq(ast.@node_join(struct_type.attributes, contents), "");
-    test::eq(ast.@node_join(struct_type.docs, contents), "<*def doc");
+    test::eq(ast.@node_join(struct_type.docs, contents), "<*alias doc");
     test::eq(ast.@node_join(struct_type.ftype, contents), "int");
 
     io::printf(
         "\n\n``%s``",
         code[struct_type.istart .. math::min((isz)struct_type.iend, (isz)(code.len - 1))]
     );
-    test::eq(struct_type.istart, 43);
+    test::eq(struct_type.istart, 45);
     test::eq(code[struct_type.iend], ';');
     test::eq(struct_type.iend, code.len - 4);
 }
 
-fn void test_def_const()
+fn void test_alias_const()
 {
     String code = `module test::std::c3lang::ast;
-<*def doc*>
-def MY_CONST = int;
+<*alias doc*>
+alias MY_CONST = int;
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -2040,29 +2039,29 @@ def MY_CONST = int;
     AstTypeDefStructural* struct_type = (AstTypeDefStructural*)ast.@node_at(m.decls, 0);
     test::ne(struct_type, null);
 
-    test::eq(struct_type.type, TokenType.DEF);
+    test::eq(struct_type.type, TokenType.ALIAS);
     test::eq(struct_type.value, "MY_CONST");
 
     test::eq(ast.@node_join(struct_type.attributes, contents), "");
-    test::eq(ast.@node_join(struct_type.docs, contents), "<*def doc");
+    test::eq(ast.@node_join(struct_type.docs, contents), "<*alias doc");
     test::eq(ast.@node_join(struct_type.ftype, contents), "int");
 
     io::printf(
         "\n\n``%s``",
         code[struct_type.istart .. math::min((isz)struct_type.iend, (isz)(code.len - 1))]
     );
-    test::eq(struct_type.istart, 43);
+    test::eq(struct_type.istart, 45);
     test::eq(code[struct_type.iend], ';');
     test::eq(struct_type.iend, code.len - 4);
 }
 
-fn void test_def_attr_type()
+fn void test_alias_attr_type()
 {
     String code = `module test::std::c3lang::ast;
-<*def doc*>
-def @Int32 = { @foo @bar };
+<*alias doc*>
+alias @Int32 = { @foo @bar };
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -2074,29 +2073,29 @@ def @Int32 = { @foo @bar };
     AstTypeDefStructural* struct_type = (AstTypeDefStructural*)ast.@node_at(m.decls, 0);
     test::ne(struct_type, null);
 
-    test::eq(struct_type.type, TokenType.DEF);
+    test::eq(struct_type.type, TokenType.ALIAS);
     test::eq(struct_type.value, "@Int32");
 
     test::eq(ast.@node_join(struct_type.attributes, contents), "");
-    test::eq(ast.@node_join(struct_type.docs, contents), "<*def doc");
+    test::eq(ast.@node_join(struct_type.docs, contents), "<*alias doc");
     test::eq(ast.@node_join(struct_type.ftype, contents), "{,@foo,@bar,}");
 
     io::printf(
         "\n\n``%s``",
         code[struct_type.istart .. math::min((isz)struct_type.iend, (isz)(code.len - 1))]
     );
-    test::eq(struct_type.istart, 43);
+    test::eq(struct_type.istart, 45);
     test::eq(code[struct_type.iend], ';');
     test::eq(struct_type.iend, code.len - 4);
 }
 
-fn void test_def_inline_list()
+fn void test_alias_inline_list()
 {
     String code = `module test::std::c3lang::ast;
-<*def doc*>
-def IntList32 @test @foo = inline List(<int>);
+<*alias doc*>
+alias IntList32 @test @foo = inline List{int};
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -2108,30 +2107,30 @@ def IntList32 @test @foo = inline List(<int>);
     AstTypeDefStructural* struct_type = (AstTypeDefStructural*)ast.@node_at(m.decls, 0);
     test::ne(struct_type, null);
 
-    test::eq(struct_type.type, TokenType.DEF);
+    test::eq(struct_type.type, TokenType.ALIAS);
     test::eq(struct_type.value, "IntList32");
 
     test::eq(ast.@node_join(struct_type.attributes, contents), "@test,@foo");
-    test::eq(ast.@node_join(struct_type.docs, contents), "<*def doc");
+    test::eq(ast.@node_join(struct_type.docs, contents), "<*alias doc");
     // NOTE: inline expected to be excluded from type fields
-    test::eq(ast.@node_join(struct_type.ftype, contents), "List,(<,int,>)");
+    test::eq(ast.@node_join(struct_type.ftype, contents), "List,{,int,}");
 
     io::printf(
         "\n\n``%s``",
         code[struct_type.istart .. math::min((isz)struct_type.iend, (isz)(code.len - 1))]
     );
-    test::eq(struct_type.istart, 43);
+    test::eq(struct_type.istart, 45);
     test::eq(code[struct_type.iend], ';');
     test::eq(struct_type.iend, code.len - 4);
 }
 
-fn void test_distinct()
+fn void test_typedef()
 {
     String code = `module test::std::c3lang::ast;
-<*def doc*>
-distinct Int32 = int;
+<*typedef doc*>
+typedef Int32 = int;
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -2143,18 +2142,18 @@ distinct Int32 = int;
     AstTypeDefStructural* struct_type = (AstTypeDefStructural*)ast.@node_at(m.decls, 0);
     test::ne(struct_type, null);
 
-    test::eq(struct_type.type, TokenType.DISTINCT);
+    test::eq(struct_type.type, TokenType.TYPEDEF);
     test::eq(struct_type.value, "Int32");
 
     test::eq(ast.@node_join(struct_type.attributes, contents), "");
-    test::eq(ast.@node_join(struct_type.docs, contents), "<*def doc");
+    test::eq(ast.@node_join(struct_type.docs, contents), "<*typedef doc");
     test::eq(ast.@node_join(struct_type.ftype, contents), "int");
 
     io::printf(
         "\n\n``%s``",
         code[struct_type.istart .. math::min((isz)struct_type.iend, (isz)(code.len - 1))]
     );
-    test::eq(struct_type.istart, 43);
+    test::eq(struct_type.istart, 47);
     test::eq(code[struct_type.iend], ';');
     test::eq(struct_type.iend, code.len - 4);
 }
@@ -2165,7 +2164,7 @@ fn void test_constant()
 <*def doc*>
 const Int32 A_FOO_BAR = 123;
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -2193,13 +2192,13 @@ const Int32 A_FOO_BAR = 123;
     test::eq(struct_type.iend, code.len - 4);
 }
 
-fn void test_def_fn_pointer()
+fn void test_alias_fn_pointer()
 {
     String code = `module test::std::c3lang::ast;
-<*def doc*>
-def NodeParser = fn bool (Ast* ast, AstNode* node, Token* t, NodeParserState* state);
+<*alias doc*>
+alias NodeParser = fn bool (Ast* ast, AstNode* node, Token* t, NodeParserState* state);
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -2211,11 +2210,11 @@ def NodeParser = fn bool (Ast* ast, AstNode* node, Token* t, NodeParserState* st
     AstTypeDefStructural* struct_type = (AstTypeDefStructural*)ast.@node_at(m.decls, 0);
     test::ne(struct_type, null);
 
-    test::eq(struct_type.type, TokenType.DEF);
+    test::eq(struct_type.type, TokenType.ALIAS);
     test::eq(struct_type.value, "NodeParser");
 
     test::eq(ast.@node_join(struct_type.attributes, contents), "");
-    test::eq(ast.@node_join(struct_type.docs, contents), "<*def doc");
+    test::eq(ast.@node_join(struct_type.docs, contents), "<*alias doc");
     test::eq(
         ast.@node_join(struct_type.ftype, contents),
         "fn,bool,(,Ast,*,ast,,,AstNode,*,node,,,Token,*,t,,,NodeParserState,*,state,)"
@@ -2225,7 +2224,7 @@ def NodeParser = fn bool (Ast* ast, AstNode* node, Token* t, NodeParserState* st
         "\n\n``%s``",
         code[struct_type.istart .. math::min((isz)struct_type.iend, (isz)(code.len - 1))]
     );
-    test::eq(struct_type.istart, 43);
+    test::eq(struct_type.istart, 45);
     test::eq(code[struct_type.iend], ';');
     test::eq(struct_type.iend, code.len - 4);
 }
@@ -2237,7 +2236,7 @@ fn void test_module_imports_comma_sep()
    import std::io @test, test::math @foo;
 
    `;
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
 
     String path = "foo.c3";
     Ast ast = ast::parse(contents.str_view(), path, true);
@@ -2283,7 +2282,7 @@ macro fetch_add(ptr, y, AtomicOrdering $ordering = SEQ_CONSISTENT, bool $volatil
 	return $$atomic_fetch_add(ptr, y, $volatile, $ordering.ordinal, $alignment);
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -2320,7 +2319,7 @@ macro MyType.fetch_add(ptr, y, AtomicOrdering $ordering = SEQ_CONSISTENT, bool $
 	return $$atomic_fetch_add(ptr, y, $volatile, $ordering.ordinal, $alignment);
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -2357,7 +2356,7 @@ fn MyType* MyFoo.test_node(&self) {
     return 1;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -2395,7 +2394,7 @@ fn void test_module_variable()
 <*def doc*>
 int global_int @local @bar("foo") = 2;
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -2429,7 +2428,7 @@ fn void test_module_variable_tlocal()
 <*def doc*>
 tlocal int global_int @local @bar("foo") = 2;
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -2463,7 +2462,7 @@ fn void test_module_variable_custom_type()
 <*def doc*>
 MyType global_int @local @bar("foo");
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -2497,7 +2496,7 @@ fn void test_module_variable_array()
 <*def doc*>
 char[10] global_int @local @bar("foo");
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -2529,9 +2528,9 @@ fn void test_module_variable_generic()
 {
     String code = `module test::std::c3lang::ast;
 <*def doc*>
-List(<MyType>) global_int @local @bar("foo");
+List{MyType} global_int @local @bar("foo");
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -2548,7 +2547,7 @@ List(<MyType>) global_int @local @bar("foo");
 
     test::eq(ast.@node_join(var_type.attributes, contents), `@local,@bar("foo")`);
     test::eq(ast.@node_join(var_type.docs, contents), "<*def doc");
-    test::eq(ast.@node_join(var_type.ftype, contents), "List,(<,MyType,>)");
+    test::eq(ast.@node_join(var_type.ftype, contents), "List,{,MyType,}");
 
     io::printf(
         "\n\n``%s``",
@@ -2576,7 +2575,7 @@ fn void test5(int a) => a * 2;
 fn void test6(int a) => a * 2;
 
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
-    DString contents = dstring::temp_new(code);
+    DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
     defer mem::free(ast._allocator);
     contents.clear();
@@ -2585,11 +2584,11 @@ fn void test6(int a) => a * 2;
     test::eq(3, ast.@node_len(ast.modules));
 
     AstModule* m = ast.@node_at(ast.modules, 0);
-    test::eq(m.hash, (Fnv32a)fnv32a::encode("test::std::c3lang::ast"));
+    test::eq(m.hash, (Fnv32a)fnv32a::hash("test::std::c3lang::ast"));
 
     m = ast.@node_at(ast.modules, 1);
-    test::eq(m.hash, (Fnv32a)fnv32a::encode("test::std::c3lang::best"));
+    test::eq(m.hash, (Fnv32a)fnv32a::hash("test::std::c3lang::best"));
 
     m = ast.@node_at(ast.modules, 2);
-    test::eq(m.hash, (Fnv32a)fnv32a::encode("test::std::c3lang::cest"));
+    test::eq(m.hash, (Fnv32a)fnv32a::hash("test::std::c3lang::cest"));
 }
