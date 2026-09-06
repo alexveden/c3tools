@@ -178,7 +178,7 @@ fn void? PositionContext.process_imports(&self, AstModule* mod, LspProject* proj
 
 }
 
-fn void PositionContext.pop_local_symbols(&self, uint scope_depth) @private
+fn void PositionContext.pop_local_symbols(&self, uint scope_depth)
 {
     log::trace("pop_local_symbols with scope_depth > %s", scope_depth);
     while (self.local_sym.len() > 0 && self.local_sym[^1].scope_depth > scope_depth) {
@@ -186,7 +186,7 @@ fn void PositionContext.pop_local_symbols(&self, uint scope_depth) @private
     }
 }
 
-fn void PositionContext.push_local_flow(&self, uint current_scope_depth) @private
+fn void PositionContext.push_local_flow(&self, uint current_scope_depth)
 {
     assert(self.tokens.len() >= 3);
     assert(self.is_code_flow(&self.tokens[0]));
@@ -327,7 +327,7 @@ fn void PositionContext.push_local_flow(&self, uint current_scope_depth) @privat
     }
 }
 
-fn void PositionContext.push_local_symbols(&self, uint current_scope_depth) @private
+fn void PositionContext.push_local_symbols(&self, uint current_scope_depth)
 {
     if (self.tokens.len() < 3) return;
     if (!self.is_variable_decl(&self.tokens[0])) return;
@@ -376,7 +376,7 @@ fn void PositionContext.push_local_symbols(&self, uint current_scope_depth) @pri
     }
 }
 
-fn void PositionContext.push_params_symbols(&self, AstCallable* func) @private
+fn void PositionContext.push_params_symbols(&self, AstCallable* func)
 {
     for (AstCallableParam* p = func.params; p != null; p = (AstCallableParam*)p.next) {
         DocumentLocalSymbol _sym = {
@@ -393,7 +393,7 @@ fn void PositionContext.push_params_symbols(&self, AstCallable* func) @private
     }
 }
 
-macro bool PositionContext.is_variable_decl(&self, Token* t) @private
+macro bool PositionContext.is_variable_decl(&self, Token* t)
 {
     switch (t.type) {
         case TYPE_IDENT:
@@ -406,7 +406,7 @@ macro bool PositionContext.is_variable_decl(&self, Token* t) @private
     }
 }
 
-macro bool PositionContext.is_code_flow(&self, Token* t) @private
+macro bool PositionContext.is_code_flow(&self, Token* t)
 {
     switch (t.type) {
         case IF:
@@ -421,7 +421,7 @@ macro bool PositionContext.is_code_flow(&self, Token* t) @private
 <*
  Enters type/fn scope, at given position. Returns true - is inside {} scope otherwise false when declation part.
 *>
-macro void PositionContext.decl_scope_enter(&self, AstTypeDef* decl) @private
+macro void PositionContext.decl_scope_enter(&self, AstTypeDef* decl)
 {
     assert(decl.src_line <= self.cursor.line);
     self._scope_line = decl.src_line;
@@ -430,14 +430,14 @@ macro void PositionContext.decl_scope_enter(&self, AstTypeDef* decl) @private
 <*
  Exits from scope, if it didn't match the cursor position
 *>
-macro PositionContext.decl_scope_exit(&self) @private
+macro PositionContext.decl_scope_exit(&self)
 {
     self._scope_line = 0;
     // clear all non local symbols
     self.pop_local_symbols(0);
 }
 
-fn bool PositionContext.decl_scope_found_pos(&self, Token* t) @private
+fn bool PositionContext.decl_scope_found_pos(&self, Token* t)
 {
     assert(self.cursor.line >= self._scope_line);
 
@@ -454,7 +454,7 @@ fn bool PositionContext.decl_scope_found_pos(&self, Token* t) @private
     return false;
 }
 
-fn void? PositionContext._process_scope_fn(&self, String source, AstCallable* func) @private
+fn void? PositionContext._process_scope_fn(&self, String source, AstCallable* func)
 {
     log::trace("Resolving function scope: %s", func.value);
     Lexer lexer;

@@ -539,7 +539,7 @@ enum ArgType : int @private
 
 $assert(ArgType.USER.ordinal == 0);  // USER must be first to support ZII behavior
 
-fn void? ArgParse.options_ensure_required(&self) @local
+fn void? ArgParse.options_ensure_required(&self)
 {
     bool has_errors = false;
     foreach (i, opt : self.options) {
@@ -557,7 +557,7 @@ fn void? ArgParse.options_ensure_required(&self) @local
     }
 }
 
-fn void? ArgParse.options_check(&self) @local
+fn void? ArgParse.options_check(&self)
 {
     assert(self.arguments.len == 0, "already processed?");
 
@@ -617,7 +617,7 @@ fn void? ArgParse.options_check(&self) @local
     }
 }
 
-fn String? ArgParse.get_arg(&self) @local
+fn String? ArgParse.get_arg(&self)
 {
     if (self._ctx.optvalue) {
         // --arg=<optvalue> via =
@@ -643,7 +643,7 @@ fn String? ArgParse.get_arg(&self) @local
 
 }
 
-fn void? ArgParse.parse_arg_val(&self, ArgOpt* opt, bool flag_unset = false) @local
+fn void? ArgParse.parse_arg_val(&self, ArgOpt* opt, bool flag_unset = false)
 {
     assert(opt);
     if (opt._arg_type == ArgType.HELP) {
@@ -706,7 +706,7 @@ fn void? ArgParse.parse_arg_val(&self, ArgOpt* opt, bool flag_unset = false) @lo
     }
 }
 
-fn void? ArgParse.parse_short_arg(&self) @local
+fn void? ArgParse.parse_short_arg(&self)
 {
     foreach (&opt : self.options) {
         if (opt.short_name == self._ctx.optvalue[0]) {
@@ -742,7 +742,7 @@ fn String? prefix_skip(String s, String prefix) @local
     }
 }
 
-fn void? ArgParse.parse_long_arg(&self) @local
+fn void? ArgParse.parse_long_arg(&self)
 {
     foreach (&opt : self.options) {
         if (!opt.long_name) {

@@ -113,7 +113,7 @@ fn void? SymbolCache2.grow(&self, uint nitems)
     self.items_capacity = (uint)new_size;
 }
 
-macro SymbolItem2* SymbolCache2._insert_item(&self, char[32]* name, uint name_len, uint insert_at) @private
+macro SymbolItem2* SymbolCache2._insert_item(&self, char[32]* name, uint name_len, uint insert_at)
 {
     assert(insert_at <= self.items_len);
     assert(self.items_len < self.items_capacity, "overflow, you must grow SymbolCache");

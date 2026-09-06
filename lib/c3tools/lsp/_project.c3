@@ -54,7 +54,7 @@ fn void LspProject.free(&self)
     self._allocator.free();
 }
 
-fn void? LspProject.module_add(&self, AstModule* m) @private
+fn void? LspProject.module_add(&self, AstModule* m)
 {
     assert(m.hash != (Fnv32a)0, "module hash is zero");
     SymbolItem* it = self.modules.add(m.value);
@@ -88,7 +88,7 @@ fn void? LspProject.load_symbols(&self)
     // );
 }
 
-fn void? LspProject._load_module_symbols(&self, SymbolCache** dest, AstModule* src) @private
+fn void? LspProject._load_module_symbols(&self, SymbolCache** dest, AstModule* src)
 {
     assert(src.hash, "no module hash");
     // io::eprintfn("adding module symbols: %s", src.value);
@@ -109,7 +109,7 @@ fn void? LspProject._load_module_symbols(&self, SymbolCache** dest, AstModule* s
     }
 }
 
-fn void? LspProject._add_symbol(&self, SymbolCache* dest, AstModule* src, AstTypeDef* decl) @private
+fn void? LspProject._add_symbol(&self, SymbolCache* dest, AstModule* src, AstTypeDef* decl)
 {
     bool is_private = false;
     bool is_conditional = false;
@@ -137,7 +137,7 @@ fn void? LspProject.load_source(&self, String full_source, String file_path)
     }
 }
 
-fn void? LspProject.load_path(&self, String path) @local
+fn void? LspProject.load_path(&self, String path)
 {
     assert(path);
 

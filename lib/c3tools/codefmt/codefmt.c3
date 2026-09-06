@@ -157,7 +157,7 @@ fn String? CodeFmt.format(&self, String contents, bool print_lex = false)
 *>
 fn bool? CodeFmt.push_run_state(
     &self, CodeFmtFn new_state, Token* t, TokenType initial_token = INVALID_TOKEN
-) @private
+)
 {
     if (self.state_stack.len() > 0) {
         assert(self.cache_statement_len() == 0, "you must cache_statement_dump, before next state");
@@ -178,7 +178,7 @@ fn bool? CodeFmt.push_run_state(
 <*
  Pops last state from state_stack
 *>
-fn void? CodeFmt.pop_state(&self) @private
+fn void? CodeFmt.pop_state(&self)
 {
     assert(self.cache_statement_len() == 0, "cache_statement is not empty, forgot dump?");
 
@@ -188,7 +188,7 @@ fn void? CodeFmt.pop_state(&self) @private
 <*
  Runs last state in the state_stack with current token
 *>
-fn bool? CodeFmt.run_state(&self, Token* t) @private
+fn bool? CodeFmt.run_state(&self, Token* t)
 {
     if (self.state_stack.len() == 0) return false;
     CodeFmtFn state_fn = self.state_stack[^1].state_fn;
@@ -199,7 +199,7 @@ fn bool? CodeFmt.run_state(&self, Token* t) @private
 <*
  Emits formatting procedure error with debug message
 *>
-macro bool? CodeFmt.@fail(&self, Token* t, String msg) @private
+macro bool? CodeFmt.@fail(&self, Token* t, String msg)
 {
     if (t != null) {
         io::eprintfn("Patially formatted code:\n```\n%s```", self.buf.str_view());
@@ -221,7 +221,7 @@ macro bool? CodeFmt.@fail(&self, Token* t, String msg) @private
 <*
  Debug logging (only when self._print_lex = true)
 *>
-macro CodeFmt.trace(&self, $msg, args...) @private
+macro CodeFmt.trace(&self, $msg, args...)
 {
     if (!self._print_lex) return;
 
@@ -232,7 +232,7 @@ macro CodeFmt.trace(&self, $msg, args...) @private
 <*
  Writes code chunk into internal buffer
 *>
-macro void CodeFmt.write(&self, String format, args...) @private
+macro void CodeFmt.write(&self, String format, args...)
 {
     if (self._lexer.is_whitespace_mode) return;
     if (self._is_inline_comment) {
@@ -249,7 +249,7 @@ macro void CodeFmt.write(&self, String format, args...) @private
 <*
  Writes a new line into internal buffer with proper indentation
 *>
-macro void CodeFmt.newline(&self, bool is_empty = false, bool indent_only = false) @private
+macro void CodeFmt.newline(&self, bool is_empty = false, bool indent_only = false)
 {
     if (self._skip_next_new_line) {
         self._skip_next_new_line = false;
@@ -291,7 +291,7 @@ macro void CodeFmt.newline(&self, bool is_empty = false, bool indent_only = fals
 <*
  Increase code indent
 *>
-macro void CodeFmt.indent(&self) @private
+macro void CodeFmt.indent(&self)
 {
     self.trace("indent");
     self._indent_level++;
@@ -300,7 +300,7 @@ macro void CodeFmt.indent(&self) @private
 <*
  Decreases code indent
 *>
-macro void? CodeFmt.dedent(&self) @private
+macro void? CodeFmt.dedent(&self)
 {
     self.trace("dedent");
     if (self._indent_level == 0) {

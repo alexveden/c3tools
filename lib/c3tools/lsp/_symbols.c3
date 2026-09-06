@@ -334,7 +334,7 @@ macro uint SymbolCache._insert_name(&self, String name)
     return (uint)(&current[1] - names);
 }
 
-macro SymbolItem* SymbolCache._insert_item(&self, Fnv32a hash, uint insert_at) @private
+macro SymbolItem* SymbolCache._insert_item(&self, Fnv32a hash, uint insert_at)
 {
     assert(insert_at <= self.items_len);
     assert(hash > (Fnv32a)0);
@@ -350,7 +350,7 @@ macro SymbolItem* SymbolCache._insert_item(&self, Fnv32a hash, uint insert_at) @
     return &items[insert_at];
 }
 
-fn uint SymbolCache._find_insert_position(&self, Fnv32a hash) @private
+fn uint SymbolCache._find_insert_position(&self, Fnv32a hash)
 {
     SymbolItem* items = self.items();
 

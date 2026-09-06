@@ -11,7 +11,7 @@ import std::collections::list;
 <*
  Decides if we need insert space before current token
 *>
-macro bool CodeFmt._resolve_current_token(&self, NodeParserState* state, Token* t) @private
+macro bool CodeFmt._resolve_current_token(&self, NodeParserState* state, Token* t)
 {
     sz cache_len = self.cache_statement_len();
     TokenType prev_t = cache_len > 0 ? self.__token_cache[^1].type : TokenType.INVALID_TOKEN;
@@ -307,7 +307,7 @@ macro bool CodeFmt._resolve_current_token(&self, NodeParserState* state, Token* 
 <*
  Check if previous token type requires a space after it (in general case)
 *>
-macro bool CodeFmt._resolve_default_space(&self, NodeParserState* state, Token* t) @private
+macro bool CodeFmt._resolve_default_space(&self, NodeParserState* state, Token* t)
 {
     switch (state.last_token) {
         case QUESTION:
@@ -422,7 +422,7 @@ macro bool CodeFmt._resolve_default_space(&self, NodeParserState* state, Token* 
 <*
  Resolves if colon belongs to call(kwarg: 0) or foreach(f : some) 
 *>
-fn bool CodeFmt._resolve__keyword_call_colon(&self, NodeParserState* state) @private
+fn bool CodeFmt._resolve__keyword_call_colon(&self, NodeParserState* state)
 {
     assert(state.current_token == COLON);
     assert(self.state_stack.len() > 0);
@@ -453,7 +453,7 @@ fn bool CodeFmt._resolve__keyword_call_colon(&self, NodeParserState* state) @pri
 <*
  Resolves if array access bracket contain expression [a:b] vs [a + 1 : b - 1]
 *>
-fn bool CodeFmt._resolve__bracket_is_complex_expr(&self) @private
+fn bool CodeFmt._resolve__bracket_is_complex_expr(&self)
 {
     assert(self.state_stack.len() > 0);
 
@@ -485,7 +485,7 @@ fn bool CodeFmt._resolve__bracket_is_complex_expr(&self) @private
 <*
  resolve  bool! c vs if(!foo)
 *>
-fn bool CodeFmt._resolve__prev_bang_type(&self) @private
+fn bool CodeFmt._resolve__prev_bang_type(&self)
 {
     assert(self.state_stack.len() > 0);
 
@@ -513,7 +513,7 @@ fn bool CodeFmt._resolve__prev_bang_type(&self) @private
 <*
  nextcase CONST: label vs ? test.CONST : ternary
 *>
-fn bool CodeFmt._resolve__const_label(&self) @private
+fn bool CodeFmt._resolve__const_label(&self)
 {
     assert(self.state_stack.len() > 0);
 
@@ -546,7 +546,7 @@ fn bool CodeFmt._resolve__const_label(&self) @private
 <*
  Resolves ambiguity conflict for casting (void)&some and expression (1 | 2) & some
 *>
-fn bool CodeFmt._resolve__prev_is_binexp(&self) @private
+fn bool CodeFmt._resolve__prev_is_binexp(&self)
 {
     assert(self.state_stack.len() > 0);
 
@@ -733,7 +733,7 @@ fn bool CodeFmt._resolve__prev_is_binexp(&self) @private
 <*
  Distinguish if next (.code.) block is a function call with more than 1 argument
 *>
-fn sz CodeFmt._resolve__next_is_cast_and_dump(&self, sz current_idx) @private
+fn sz CodeFmt._resolve__next_is_cast_and_dump(&self, sz current_idx)
 {
     NodeParserState tmpstate = {};
 
@@ -791,7 +791,7 @@ fn sz CodeFmt._resolve__next_is_cast_and_dump(&self, sz current_idx) @private
 <*
  Distinguish if previous (.code.) block is a function call or type cast
 *>
-fn bool CodeFmt._resolve__prev_is_cast(&self) @private
+fn bool CodeFmt._resolve__prev_is_cast(&self)
 {
     assert(self.state_stack.len() > 0);
 
@@ -841,7 +841,7 @@ fn bool CodeFmt._resolve__prev_is_cast(&self) @private
 <*
  Checks next token type in token cache
 *>
-fn TokenType CodeFmt._resolve__next_token(&self, sz current_idx) @private
+fn TokenType CodeFmt._resolve__next_token(&self, sz current_idx)
 {
     TokenType result = INVALID_TOKEN;
     while (++current_idx < self.__token_cache.len()) {
@@ -854,7 +854,7 @@ fn TokenType CodeFmt._resolve__next_token(&self, sz current_idx) @private
 <*
  Checks if we need a white space before ?
 *>
-fn bool CodeFmt._resolve__next_question_is_error(&self, sz current_idx) @private
+fn bool CodeFmt._resolve__next_question_is_error(&self, sz current_idx)
 {
     // Resolves ambiguity
     // foo ? bar : baz;

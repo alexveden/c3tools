@@ -13,7 +13,7 @@ import std::collections::list;
 *>
 macro void? CodeFmt.cache_statement_dump(
     &self, TokenType wrap_rule = INVALID_TOKEN, bool no_split = false
-) @private
+)
 {
     if (self.cache_statement_len() == 0) return;
 
@@ -131,7 +131,7 @@ macro void? CodeFmt.cache_statement_dump(
 <*
  Struct initializers dump MyStruct s = {.foo = 1, .sub = {.bar = 0}}
 *>
-macro void? CodeFmt.cache_statement_dump_struct_init(&self, bool is_multiline, TokenType wrap_rule) @private
+macro void? CodeFmt.cache_statement_dump_struct_init(&self, bool is_multiline, TokenType wrap_rule)
 {
     NodeParserState tmpstate = {};
     TokenType brake_type = INVALID_TOKEN;
@@ -203,7 +203,7 @@ macro void? CodeFmt.cache_statement_dump_struct_init(&self, bool is_multiline, T
 <*
  Generic statement dumper
 *>
-macro void? CodeFmt.cache_statement_dump_generic(&self, bool is_multiline, TokenType wrap_rule) @private
+macro void? CodeFmt.cache_statement_dump_generic(&self, bool is_multiline, TokenType wrap_rule)
 {
     NodeParserState tmpstate = {};
     TokenType brake_type = INVALID_TOKEN;
@@ -322,7 +322,7 @@ macro void? CodeFmt.cache_statement_dump_generic(&self, bool is_multiline, Token
 <*
  Adds a token to composite statement cache for further formatting.
 *>
-macro void CodeFmt.cache_statement_add(&self, NodeParserState* state, Token* t) @private
+macro void CodeFmt.cache_statement_add(&self, NodeParserState* state, Token* t)
 {
     assert(t.type != EMPTY_LINE);
     assert(t.type != SPACE);
@@ -340,7 +340,7 @@ macro void CodeFmt.cache_statement_add(&self, NodeParserState* state, Token* t) 
 <*
  Check if previous token triggers multi-line split
 *>
-macro bool CodeFmt.cache_split_multiline(&self, NodeParserState* state, TokenType wrap_rule) @local
+macro bool CodeFmt.cache_split_multiline(&self, NodeParserState* state, TokenType wrap_rule)
 {
     TokenType tt = state.last_token;
     switch (state.last_token) {
@@ -400,7 +400,7 @@ macro bool CodeFmt.cache_split_multiline(&self, NodeParserState* state, TokenTyp
 <*
  Define appropriate code wrapping rule for token type
 *>
-macro TokenType CodeFmt.cache_statement_wrap_rule(&self, TokenType initial_token) @private
+macro TokenType CodeFmt.cache_statement_wrap_rule(&self, TokenType initial_token)
 {
     switch (initial_token) {
         case FOR:
@@ -424,7 +424,7 @@ macro TokenType CodeFmt.cache_statement_wrap_rule(&self, TokenType initial_token
 <*
  Cache size for current formatter state
 *>
-macro sz CodeFmt.cache_statement_len(&self) @private
+macro sz CodeFmt.cache_statement_len(&self)
 {
     if (self.state_stack.len() == 0) return 0;
 
@@ -437,7 +437,7 @@ macro sz CodeFmt.cache_statement_len(&self) @private
 <*
  Iterate to each cached tokens available by only CURRENT stack
 *>
-macro CodeFmt.@cache_statement_iter(&self; @body(idx, token)) @private
+macro CodeFmt.@cache_statement_iter(&self; @body(idx, token))
 {
     assert(self.state_stack.len() > 0);
     assert(self.state_stack.len() > 0);
@@ -451,7 +451,7 @@ macro CodeFmt.@cache_statement_iter(&self; @body(idx, token)) @private
 <*
  Clear cache statements for current stack
 *>
-macro void CodeFmt.cache_statement_clear(&self) @private
+macro void CodeFmt.cache_statement_clear(&self)
 {
     assert(self.state_stack.len() > 0);
 

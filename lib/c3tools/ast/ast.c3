@@ -152,7 +152,7 @@ macro @node_foreach(#self; @body(item))
     }
 }
 
-macro Ast.@allc_add(&self, $Type, AstNode** collection, lexer::Token* token) @private
+macro Ast.@allc_add(&self, $Type, AstNode** collection, lexer::Token* token)
 {
     $Type* result = self._allocator.acquire($Type::size, NO_ZERO, $Type::alignment)!!;
     *result = {
@@ -201,7 +201,7 @@ macro Ast.@node_at(self, node, uint index)
     return _node;
 }
 
-macro String Ast.@allc_str(&self, String s) @private
+macro String Ast.@allc_str(&self, String s)
 {
     String result = s.copy(self._allocator);
     return result;

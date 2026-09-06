@@ -61,7 +61,7 @@ fn void CodeGen.reset(&self)
 }
 
 <* Writes current indentation *>
-macro void CodeGen._indent_spaces(&self) @private
+macro void CodeGen._indent_spaces(&self)
 {
     for (int i = 0; i < self.indent; i++) {
         self.buf.append(" ");
