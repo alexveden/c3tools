@@ -11,14 +11,14 @@ import std::collections::list;
 <*
  Dumps and formats collected cache_statement_ array into code
 *>
-macro void! CodeFmt.cache_statement_dump(
+macro void? CodeFmt.cache_statement_dump(
     &self, TokenType wrap_rule = INVALID_TOKEN, bool no_split = false
 ) @private
 {
     if (self.cache_statement_len() == 0) return;
 
-    usz token_len = 0;
-    usz break_len = 0;
+    sz token_len = 0;
+    sz break_len = 0;
     int break_pos = -1;
     bool is_assignment = false;
     bool has_magic_comma = false;
@@ -29,7 +29,7 @@ macro void! CodeFmt.cache_statement_dump(
     // NOTE:
     // Decide when we should start wrapping and if it's necessary
     // Ignore LHS of assignment expression
-    self.@cache_statement_iter(; usz i, Token* t) {
+    self.@cache_statement_iter(; sz i, Token* t) {
         tmpstate.check(t);
 
         token_len += t.value.len;
@@ -97,7 +97,7 @@ macro void! CodeFmt.cache_statement_dump(
 
     if (no_split || (!has_magic_comma && self._line_used + token_len <= self.max_line_width)) {
         // NOTE: Fits in line no wrapping needed write as is with standard formatting.
-        self.@cache_statement_iter(; usz i, Token* t) {
+        self.@cache_statement_iter(; sz i, Token* t) {
             if (self._print_lex) io::eprintf("%s ", t.type);
             switch (t.type) {
                 case QUESTION:
@@ -131,11 +131,11 @@ macro void! CodeFmt.cache_statement_dump(
 <*
  Struct initializers dump MyStruct s = {.foo = 1, .sub = {.bar = 0}}
 *>
-macro void! CodeFmt.cache_statement_dump_struct_init(&self, bool is_multiline, TokenType wrap_rule) @private
+macro void? CodeFmt.cache_statement_dump_struct_init(&self, bool is_multiline, TokenType wrap_rule) @private
 {
     NodeParserState tmpstate = {};
     TokenType brake_type = INVALID_TOKEN;
-    self.@cache_statement_iter(; usz i, Token* t) {
+    self.@cache_statement_iter(; sz i, Token* t) {
         // if (self._print_lex) io::eprintf("%s ", t.type);
         tmpstate.check(t);  // this is used only for current scope_depth
 
@@ -203,15 +203,15 @@ macro void! CodeFmt.cache_statement_dump_struct_init(&self, bool is_multiline, T
 <*
  Generic statement dumper
 *>
-macro void! CodeFmt.cache_statement_dump_generic(&self, bool is_multiline, TokenType wrap_rule) @private
+macro void? CodeFmt.cache_statement_dump_generic(&self, bool is_multiline, TokenType wrap_rule) @private
 {
     NodeParserState tmpstate = {};
     TokenType brake_type = INVALID_TOKEN;
 
     // This filter is used for forcing raw writing (e.g. cast vs call ambiguity)
-    usz skip_i_until = 0;
+    sz skip_i_until = 0;
 
-    self.@cache_statement_iter(; usz i, Token* t) {
+    self.@cache_statement_iter(; sz i, Token* t) {
         if (self._print_lex) io::eprintf("%s ", t.type);
         tmpstate.check(t);  // this is used only for current scope_depth
 
@@ -424,14 +424,14 @@ macro TokenType CodeFmt.cache_statement_wrap_rule(&self, TokenType initial_token
 <*
  Cache size for current formatter state
 *>
-macro usz CodeFmt.cache_statement_len(&self) @private
+macro sz CodeFmt.cache_statement_len(&self) @private
 {
     if (self.state_stack.len() == 0) return 0;
 
-    usz start_len = self.state_stack[^1].token_cache_start;
-    assert(self.__token_cache.len() >= start_len);
+    sz start_len = self.state_stack[^1].token_cache_start;
+    assert((sz)self.__token_cache.len() >= start_len);
 
-    return self.__token_cache.len() - start_len;
+    return (sz)((sz)self.__token_cache.len() - (sz)start_len);
 }
 
 <*
@@ -442,8 +442,8 @@ macro CodeFmt.@cache_statement_iter(&self; @body(idx, token)) @private
     assert(self.state_stack.len() > 0);
     assert(self.state_stack.len() > 0);
 
-    usz start_len = self.state_stack[^1].token_cache_start;
-    for (usz i = start_len; i < self.__token_cache.len(); i++) {
+    sz start_len = self.state_stack[^1].token_cache_start;
+    for (sz i = (sz)start_len; i < self.__token_cache.len(); i++) {
         @body(i, &self.__token_cache[i]);
     }
 }
@@ -455,8 +455,8 @@ macro void CodeFmt.cache_statement_clear(&self) @private
 {
     assert(self.state_stack.len() > 0);
 
-    usz start_len = self.state_stack[^1].token_cache_start;
-    while (self.__token_cache.len() > start_len) {
+    sz start_len = self.state_stack[^1].token_cache_start;
+    while ((sz)self.__token_cache.len() > start_len) {
         self.__token_cache.remove_last()!!;
     }
 }

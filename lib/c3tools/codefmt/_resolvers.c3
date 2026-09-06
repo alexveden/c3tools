@@ -13,7 +13,7 @@ import std::collections::list;
 *>
 macro bool CodeFmt._resolve_current_token(&self, NodeParserState* state, Token* t) @private
 {
-    usz cache_len = self.cache_statement_len();
+    sz cache_len = self.cache_statement_len();
     TokenType prev_t = cache_len > 0 ? self.__token_cache[^1].type : TokenType.INVALID_TOKEN;
 
     bool pre_space = false;
@@ -427,13 +427,13 @@ fn bool CodeFmt._resolve__keyword_call_colon(&self, NodeParserState* state) @pri
     assert(state.current_token == COLON);
     assert(self.state_stack.len() > 0);
 
-    usz start_len = self.state_stack[^1].token_cache_start;
+    sz start_len = self.state_stack[^1].token_cache_start;
     // only 1 token, it's not a binary exp
     if (self.__token_cache.len() - start_len == 1) return false;
 
     bool is_call_kwarg = true;
 
-    for LOOP: (usz i = self.__token_cache.len(); i-- > start_len;) {
+    for LOOP: (sz i = (sz)self.__token_cache.len(); i-- > start_len;) {
         Token* t = &self.__token_cache[i];
         switch (t.type) {
             case IDENT:
@@ -457,13 +457,13 @@ fn bool CodeFmt._resolve__bracket_is_complex_expr(&self) @private
 {
     assert(self.state_stack.len() > 0);
 
-    usz start_len = self.state_stack[^1].token_cache_start;
+    sz start_len = self.state_stack[^1].token_cache_start;
     // only 1 token, it's not a binary exp
     if (self.__token_cache.len() - start_len == 1) return false;
 
     int exp_count = 0;
 
-    for LOOP: (usz i = self.__token_cache.len(); i-- > start_len;) {
+    for LOOP: (sz i = (sz)self.__token_cache.len(); i-- > start_len;) {
         Token* t = &self.__token_cache[i];
         switch (t.type) {
             case BIT_XOR:  // [^1]
@@ -489,7 +489,7 @@ fn bool CodeFmt._resolve__prev_bang_type(&self) @private
 {
     assert(self.state_stack.len() > 0);
 
-    usz start_len = self.state_stack[^1].token_cache_start;
+    sz start_len = self.state_stack[^1].token_cache_start;
 
     if (self.__token_cache.len() - start_len < 2) return false;
 
@@ -517,10 +517,10 @@ fn bool CodeFmt._resolve__const_label(&self) @private
 {
     assert(self.state_stack.len() > 0);
 
-    usz start_len = self.state_stack[^1].token_cache_start;
+    sz start_len = self.state_stack[^1].token_cache_start;
     if (self.__token_cache.len() - start_len < 3) return false;
 
-    for LOOP: (usz i = self.__token_cache.len(); i-- > start_len;) {
+    for LOOP: (sz i = (sz)self.__token_cache.len(); i-- > start_len;) {
         Token* t = &self.__token_cache[i];
 
         switch (t.type) {
@@ -550,7 +550,7 @@ fn bool CodeFmt._resolve__prev_is_binexp(&self) @private
 {
     assert(self.state_stack.len() > 0);
 
-    usz start_len = self.state_stack[^1].token_cache_start;
+    sz start_len = self.state_stack[^1].token_cache_start;
     // only 1 token, it's not a binary exp
     if (self.__token_cache.len() - start_len == 1) return false;
 
@@ -567,7 +567,7 @@ fn bool CodeFmt._resolve__prev_is_binexp(&self) @private
     TokenType rhs_token = INVALID_TOKEN;
 
     // NOTE: looping backwards
-    for LOOP: (usz i = self.__token_cache.len(); i-- > start_len;) {
+    for LOOP: (sz i = (sz)self.__token_cache.len(); i-- > start_len;) {
         Token* t = &self.__token_cache[i];
         switch (t.type) {
             case LBRACKET:
@@ -733,14 +733,14 @@ fn bool CodeFmt._resolve__prev_is_binexp(&self) @private
 <*
  Distinguish if next (.code.) block is a function call with more than 1 argument
 *>
-fn usz CodeFmt._resolve__next_is_cast_and_dump(&self, usz current_idx) @private
+fn sz CodeFmt._resolve__next_is_cast_and_dump(&self, sz current_idx) @private
 {
     NodeParserState tmpstate = {};
 
     bool is_cast = true;
     bool has_type = false;
-    usz cast_end = current_idx;
-    for (usz i = current_idx; i < self.__token_cache.len(); i++) {
+    sz cast_end = current_idx;
+    for (sz i = current_idx; i < self.__token_cache.len(); i++) {
         Token* t = &self.__token_cache[i];
         tmpstate.check(t);
         if (i == current_idx) {
@@ -777,7 +777,7 @@ fn usz CodeFmt._resolve__next_is_cast_and_dump(&self, usz current_idx) @private
     }
     if (is_cast && has_type) {
         // cast must have at least one type
-        for (usz i = current_idx; i <= cast_end; i++) {
+        for (sz i = current_idx; i <= cast_end; i++) {
             Token* t = &self.__token_cache[i];
             self.write("%s", t.value);
         }
@@ -795,13 +795,13 @@ fn bool CodeFmt._resolve__prev_is_cast(&self) @private
 {
     assert(self.state_stack.len() > 0);
 
-    usz start_len = self.state_stack[^1].token_cache_start;
+    sz start_len = (sz)self.state_stack[^1].token_cache_start;
 
     int scope = 0;
     bool is_cast = true;
     bool has_type = false;
 
-    for LOOP: (usz i = self.__token_cache.len(); i-- > start_len;) {
+    for LOOP: (sz i = (sz)self.__token_cache.len(); i-- > start_len;) {
         Token* t = &self.__token_cache[i];
         switch (t.type) {
             case RPAREN:
@@ -841,7 +841,7 @@ fn bool CodeFmt._resolve__prev_is_cast(&self) @private
 <*
  Checks next token type in token cache
 *>
-fn TokenType CodeFmt._resolve__next_token(&self, usz current_idx) @private
+fn TokenType CodeFmt._resolve__next_token(&self, sz current_idx) @private
 {
     TokenType result = INVALID_TOKEN;
     while (++current_idx < self.__token_cache.len()) {
@@ -854,11 +854,11 @@ fn TokenType CodeFmt._resolve__next_token(&self, usz current_idx) @private
 <*
  Checks if we need a white space before ?
 *>
-fn bool CodeFmt._resolve__next_question_is_error(&self, usz current_idx) @private
+fn bool CodeFmt._resolve__next_question_is_error(&self, sz current_idx) @private
 {
     // Resolves ambiguity
     // foo ? bar : baz;
-    // return foo?;
+    // return foo~;
     // foo ?? ERR?!;
     // a = foo ? !bar : baz;
     switch (self._resolve__next_token(current_idx)) {

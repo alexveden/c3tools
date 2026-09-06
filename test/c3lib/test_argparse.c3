@@ -871,7 +871,7 @@ fn void test_custom_type_callback_unknown_type()
 {
 
     char val = '\0';
-    ArgParseCallbackFn cbf = fn void! (ArgOpt* opt, String value) {
+    ArgParseCallbackFn cbf = fn void? (ArgOpt* opt, String value) {
         io::printfn("flt--callback");
         test::eq(value, "bar");
         *anycast(opt.value, char)! = value[0];
@@ -891,7 +891,7 @@ fn void test_custom_type_callback_unknown_type()
                 .short_name = 'o',
                 .long_name = "other",
                 .value = &my_app_state,
-                .callback = fn void! (ArgOpt* opt, String value) {
+                .callback = fn void? (ArgOpt* opt, String value) {
                     ArgParse* ctx = anycast(opt.value, ArgParse)!;
                     io::printfn("other--callback");
                     // NOTE: pretends to update important app struct
@@ -916,7 +916,7 @@ fn void test_custom_type_callback_str_type()
 {
 
     String val = "foo";
-    ArgParseCallbackFn cbf = fn void! (ArgOpt* opt, String value) {
+    ArgParseCallbackFn cbf = fn void? (ArgOpt* opt, String value) {
         *anycast(opt.value, String)! = value[0..1];
     };
 
@@ -941,7 +941,7 @@ fn void test_custom_type_callback_str_type_bad_arg()
 {
 
     String val = "foo";
-    ArgParseCallbackFn cbf = fn void! (ArgOpt* opt, String value) {
+    ArgParseCallbackFn cbf = fn void? (ArgOpt* opt, String value) {
         *anycast(opt.value, String)! = value[0..1];
     };
 
@@ -960,7 +960,7 @@ fn void test_custom_type_callback_bool()
 {
 
     bool val = false;
-    ArgParseCallbackFn cbf = fn void! (ArgOpt* opt, String value) {
+    ArgParseCallbackFn cbf = fn void? (ArgOpt* opt, String value) {
         test::eq(value, "1");
         if (value == "1") {
             *anycast(opt.value, bool)! = true;
@@ -987,7 +987,7 @@ fn void test_custom_type_callback_bool_unset()
 {
 
     bool val = true;
-    ArgParseCallbackFn cbf = fn void! (ArgOpt* opt, String value) {
+    ArgParseCallbackFn cbf = fn void? (ArgOpt* opt, String value) {
         test::eq(value, "0");
         if (value == "1") {
             *anycast(opt.value, bool)! = true;
@@ -1100,7 +1100,7 @@ fn void test_custom_type_callback_int_array()
                 .long_name = "num",
                 .value = &numbers,
                 .allow_many = true,
-                .callback = fn void! (ArgOpt* opt, String value) {
+                .callback = fn void? (ArgOpt* opt, String value) {
                     io::printfn("value: %s", value);
                     List{int} * ctx = anycast(opt.value, List(<int>))!;
                     int val = value.to_integer(int)!;
@@ -1137,7 +1137,7 @@ fn void test_custom_type_callback_without_allowing_many()
                 .short_name = 'n',
                 .long_name = "num",
                 .value = &numbers,
-                .callback = fn void! (ArgOpt* opt, String value) {
+                .callback = fn void? (ArgOpt* opt, String value) {
                     io::printfn("value: %s", value);
                     List{int} * ctx = anycast(opt.value, List(<int>))!;
                     int val = value.to_integer(int)!;
@@ -1400,7 +1400,7 @@ fn void test_number_accumulator_with_callback()
                 .long_name = "num",
                 .value = &accum,
                 .allow_many = true,
-                .callback = fn void! (ArgOpt* opt, String value) {
+                .callback = fn void? (ArgOpt* opt, String value) {
                     io::printfn("value: %s", value);
                     int * val = anycast(opt.value, int)!;
                     if (!opt._is_present) {

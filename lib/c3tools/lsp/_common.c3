@@ -24,10 +24,7 @@ enum SymbolKind
     BUILTIN, // represents builtin type/func/const/keyword
 }
 
-fault LspError {
-    SYMBOL_NOT_FOUND,
-    NAME_TOO_LONG,
-}
+faultdef SYMBOL_NOT_FOUND, NAME_TOO_LONG;
 
 enum PositionLocation {
     NA,  // unknown
@@ -41,7 +38,7 @@ struct Position
     uint line;
     uint col;
 }
-$assert(Position.sizeof == 8);
+$assert(Position::size == 8);
 
 struct Range
 {

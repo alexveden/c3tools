@@ -433,7 +433,7 @@ fn void test_simple_docstring()
     String contents = `
 <*
 Some text
-@param foo "asdlkj"
+@param foo :"asdlkj"
 @pure
 @require foo > 0
 *>
@@ -718,7 +718,7 @@ fn void test_fn_decl()
 
 fn void test_fn_decl_bang_is_close()
 {
-    String contents = `fn void! foo(int a)`;
+    String contents = `fn void? foo(int a)`;
     Lexer lexer;
     lexer::init(&lexer, contents);
     List{lexer::Token} toks = lexer.new_parse_tokens();
@@ -1151,7 +1151,7 @@ fn void test_simple_docstring_space_at_contr()
     String contents = `
 <*
 Some text
-     @param foo "asdlkj"
+     @param foo :"asdlkj"
 @pure
 @require foo > 0
 *>

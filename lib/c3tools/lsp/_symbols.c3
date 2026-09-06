@@ -4,7 +4,7 @@ import std::hash::fnv32a;
 import std::math;
 import c3tools::ast;
 
-const usz CHARS_PER_SYMBOL = 32;
+const sz CHARS_PER_SYMBOL = 32;
 
 //    SymbolCache memory alignment
 //  [SymbolCache struct (header)]
@@ -29,7 +29,7 @@ struct SymbolCache @align(32)
 }
 
 // cacheline aligned
-$assert(SymbolCache.sizeof == 32);
+$assert(SymbolCache::size == 32);
 
 struct SymbolItem @align(32)
 {
@@ -54,22 +54,22 @@ struct SymbolItem @align(32)
     SymbolItem* next;
 }
 
-$assert(SymbolItem.sizeof == 32);
+$assert(SymbolItem::size == 32);
 
-fn SymbolCache* SymbolCache.new_init(uint capacity) @operator(construct)
+fn SymbolCache* new_SymbolCache(uint capacity)
 {
     // NOTE: adding extra +1 to capacity for sentinel record
-    usz data_size = calc_data_size(capacity + 1);
-    SymbolCache* self = mem::calloc_aligned(data_size, SymbolCache.alignof);
+    sz data_size = calc_data_size(capacity + 1);
+    SymbolCache* self = mem::calloc_aligned(data_size, SymbolCache::alignment);
 
     self.names_capacity = CHARS_PER_SYMBOL * capacity;
     self.items_capacity = capacity;
 
     SymbolItem* items = self.items();
-    assert((usz)items % SymbolItem.alignof == 0, "bad alignment");
+    assert((sz)items % SymbolItem::alignment == 0, "bad alignment");
 
     // Sentinel record will have largest hash
-    mem::set(&items[capacity], 0xFF, SymbolItem.sizeof, SymbolItem.alignof);
+    mem::set(&items[capacity], 0xFF, SymbolItem::size, SymbolItem::alignment);
 
     // guard byte for strings
     ((char*)self)[data_size - 1] = 0xF0;
@@ -89,12 +89,12 @@ macro uint SymbolCache.len(&self) => self.items_len;
  Finds first SymbolItem* in SymbolCache with the same hash as name_or_hash,
  this method is expected to be used in a loop with SymbolCache.next() for checking all collisions.
 
- @param name_or_hash "Fnv32a hash or String name"
+ @param name_or_hash :"Fnv32a hash or String name"
 *>
 macro SymbolItem* SymbolCache.first(&self, name_or_hash)
 {
     Fnv32a hash;
-    $switch $typeof(name_or_hash):
+    $switch $Typeof(name_or_hash):
         $case String:
             hash.init();
             hash.update(name_or_hash);
@@ -114,7 +114,7 @@ macro SymbolItem* SymbolCache.first(&self, name_or_hash)
 <*
  Returns next item with hash collision (if any)
 
- @param [in] item "Item returned by previous SymbolCache.find()"
+ @param [in] item :"Item returned by previous SymbolCache.find()"
  @return "next item or null if not exist"
  @require item != null
 *>
@@ -187,13 +187,13 @@ macro String SymbolCache.get_name(&self, SymbolItem* item)
 *>
 fn SymbolCache* SymbolCache.grow(&self, uint new_capacity)
 {
-    usz old_data_size = calc_data_size(self.items_capacity + 1);
-    usz old_names_capacity = self.names_capacity;
-    usz old_items_capacity = self.items_capacity;
+    sz old_data_size = calc_data_size(self.items_capacity + 1);
+    sz old_names_capacity = self.names_capacity;
+    sz old_items_capacity = self.items_capacity;
 
     // --- deal with new self / memory ---
-    usz new_data_size = calc_data_size(new_capacity + 1);
-    self = mem::realloc_aligned(self, new_data_size, SymbolCache.alignof);
+    sz new_data_size = calc_data_size(new_capacity + 1);
+    self = mem::realloc_aligned(self, new_data_size, SymbolCache::alignment);
 
     // cleanup newly allocated data
     mem::set((void*)self + old_data_size, 0, new_data_size - old_data_size);
@@ -201,13 +201,13 @@ fn SymbolCache* SymbolCache.grow(&self, uint new_capacity)
     SymbolItem* items = self.items();
 
     // ensure sentinels are untouched
-    assert(items[self.items_capacity].hash == (Fnv32a)uint.max, "malformed sentinel data");
+    assert(items[self.items_capacity].hash == (Fnv32a)uint::max, "malformed sentinel data");
     assert(((char*)self)[old_data_size - 1] == 0xF0, "malformed sentinel data");
 
     // reorganize data and expand
     ((char*)self)[old_data_size - 1] = 0;
 
-    usz move_size = (new_capacity - old_items_capacity) * SymbolItem.sizeof;
+    sz move_size = (new_capacity - old_items_capacity) * SymbolItem::size;
     char* names = self.strings();
     mem::move(names + move_size, names, old_names_capacity);
 
@@ -215,12 +215,12 @@ fn SymbolCache* SymbolCache.grow(&self, uint new_capacity)
     self.names_capacity = CHARS_PER_SYMBOL * new_capacity;
 
     // Force clean memory region which was previously allocated by names, and now it's for items
-    for (usz i = old_items_capacity; i < self.items_capacity; i++) {
+    for (sz i = old_items_capacity; i < self.items_capacity; i++) {
         items[i] = {};
     }
 
     // Restoring sentinel data for after growing
-    mem::set(&items[new_capacity], 0xFF, SymbolItem.sizeof, SymbolItem.alignof);
+    mem::set(&items[new_capacity], 0xFF, SymbolItem::size, SymbolItem::alignment);
     ((char*)self)[new_data_size - 1] = 0xF0;
 
     // IMPORTANT: realloc_aligned() may return new memory address (self may change!)
@@ -244,10 +244,10 @@ struct SymbolItemIterator
 macro SymbolNameIterator SymbolCache.iter_names(&self) => { .cache = self };
 macro SymbolItemIterator SymbolCache.iter_items(&self) => { .cache = self };
 
-macro usz SymbolNameIterator.len(self) @operator(len) => self.cache.names_cnt;
-macro usz SymbolItemIterator.len(self) @operator(len) => self.cache.items_len;
+macro sz SymbolNameIterator.len(self) @operator(len) => self.cache.names_cnt;
+macro sz SymbolItemIterator.len(self) @operator(len) => self.cache.items_len;
 
-macro String SymbolNameIterator.get(&self, usz idx) @operator([])
+macro String SymbolNameIterator.get(&self, sz idx) @operator([])
 {
     assert(idx == self.next_idx);
 
@@ -263,7 +263,7 @@ macro String SymbolNameIterator.get(&self, usz idx) @operator([])
     return (String)(&names[i + 1])[:cnt];
 }
 
-macro SymbolItem* SymbolItemIterator.get(&self, usz idx) @operator(&[])
+macro SymbolItem* SymbolItemIterator.get(&self, sz idx) @operator(&[])
 {
     assert(idx == self.next_idx);
     SymbolItem* items = self.cache.items();
@@ -283,12 +283,12 @@ macro bool SymbolCache.has_capacity(&self, String symbol)
 
 macro SymbolItem* SymbolCache.items(&self)
 {
-    return (SymbolItem*)((char*)self + SymbolCache.sizeof);
+    return (SymbolItem*)((char*)self + SymbolCache::size);
 }
 
 macro char* SymbolCache.strings(&self)
 {
-    return ((char*)self)+SymbolCache.sizeof + SymbolItem.sizeof * (usz)(self.items_capacity + 1);
+    return ((char*)self)+SymbolCache::size + SymbolItem::size * (sz)(self.items_capacity + 1);
 }
 
 /*
@@ -297,13 +297,13 @@ macro char* SymbolCache.strings(&self)
 *
 */
 
-macro usz calc_data_size(uint capacity) @local
+macro sz calc_data_size(uint capacity) @local
 {
     assert(capacity > 0);
     assert(capacity < 1000000);
     assert(capacity * CHARS_PER_SYMBOL < 16777216);  // 2**24 - max bitstruct size for name_offset
 
-    return (SymbolCache.sizeof + SymbolItem.sizeof * (usz)capacity + CHARS_PER_SYMBOL * capacity);
+    return (SymbolCache::size + SymbolItem::size * (sz)capacity + CHARS_PER_SYMBOL * capacity);
 }
 
 <*
@@ -343,7 +343,7 @@ macro SymbolItem* SymbolCache._insert_item(&self, Fnv32a hash, uint insert_at) @
     SymbolItem* items = self.items();
     self.items_len++;
 
-    for (int i = self.items_len - 1; i > insert_at; i--) {
+    for (uint i = self.items_len - 1; i > insert_at; i--) {
         items[i] = items[i - 1];
     }
     items[insert_at] = { .hash = hash };

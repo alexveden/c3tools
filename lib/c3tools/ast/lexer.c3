@@ -9,7 +9,7 @@ import std::collections::list;
 // Use of this source code is governed by the MIT license
 // a copy of which can be found in the LICENSE_STDLIB file.
 
-def Lexer = LexerImp;
+alias Lexer = LexerImp;
 
 struct LexerImp
 {
@@ -34,13 +34,12 @@ struct Token (Printable)
     uint col;
     uint offset;
 }
-$assert(Token.sizeof == 32);
-$assert(Token.alignof == 8);
+$assert(Token::size == 32);
+$assert(Token::alignment == 8);
 
 fn String Token.to_string(&self, Allocator allocator) @dynamic
 {
-    @pool(allocator) {
-        DString builder = dstring::temp_new();
+    DString builder = dstring::temp();
         builder.appendf("{\n");
         builder.appendf("    type: %s\n", self.type);
         builder.appendf("    value: `%s`\n", self.value);
@@ -49,7 +48,6 @@ fn String Token.to_string(&self, Allocator allocator) @dynamic
         builder.appendf("    offset: %s\n", self.offset);
         builder.appendf("}\n");
         return builder.copy_str(allocator);
-    };
 }
 
 fn void Token.print(&self, bool new_line = false, int padding = 0)
@@ -70,7 +68,7 @@ fn void Token.print(&self, bool new_line = false, int padding = 0)
         case AT_IDENT:
         case AT_TYPE_IDENT:
         case AT_CONST_IDENT:
-            plen = io::printf("%s[%s]", lexer::token_type_to_string(self.type), self.value)!!;
+            plen = (usz)io::printf("%s[%s]", lexer::token_type_to_string(self.type), self.value)!!;
             break;
         case STRING:
         case RAW_STRING:
@@ -78,27 +76,27 @@ fn void Token.print(&self, bool new_line = false, int padding = 0)
         case REAL:
         case CHAR_LITERAL:
         case BYTES:
-            plen = io::printf("%s[%s]", lexer::token_type_to_string(self.type), self.value)!!;
+            plen = (usz)io::printf("%s[%s]", lexer::token_type_to_string(self.type), self.value)!!;
             break;
         case DOCS_START:
         case COMMENT_SINGLE:
         case COMMENT_SINGLE_INLINE:
         case COMMENT_MULTI:
         case COMMENT_MULTI_INLINE:
-            plen = io::printf("%s`#%d`", lexer::token_type_to_string(self.type), self.value.len)!!;
+            plen = (usz)io::printf("%s`#%d`", lexer::token_type_to_string(self.type), self.value.len)!!;
             break;
         case EOS:
         case EOF:
         case EMPTY_LINE:
-            plen = io::printf("%s", lexer::token_type_to_string(self.type))!!;
+            plen = (usz)io::printf("%s", lexer::token_type_to_string(self.type))!!;
             break;
         default:
-            plen = io::printf("%s", lexer::token_type_to_string(self.type))!!;
+            plen = (usz)io::printf("%s", lexer::token_type_to_string(self.type))!!;
     }
 
     if (padding > 0) {
         assert(plen > 0);
-        for (int i = 0; i < padding - plen; i++) {
+        for (int i = 0; i < padding - (int)plen; i++) {
             io::print(" ");
         }
     }
@@ -114,7 +112,7 @@ fn void Token.print(&self, bool new_line = false, int padding = 0)
 <*
  Initializes new lexer instance
 
- @param contents `c3 source contents`
+ @param contents :`c3 source contents`
 *>
 fn void init(Lexer* lexer, String contents)
 {
@@ -172,16 +170,16 @@ fn bool Lexer.next_token(&self)
 <*
  Parses lexer contents and returns new list of all available tokens
 
- @param allocator "optional allocator for resulting list"
+ @param allocator :"optional allocator for resulting list"
  @return "list of all tokens in lexer string"
 *>
-fn List{lexer::Token} Lexer.new_parse_tokens(&self, Allocator allocator = allocator::heap())
+fn List{lexer::Token} Lexer.new_parse_tokens(&self, Allocator allocator = mem)
 {
     assert(self.file_begin, "not initialied");
     assert(self.file_begin == self.current, "already processed");
 
     List{Token} result;
-    result.new_init(allocator: allocator);
+    result.init(allocator: allocator);
 
     while (self.next_token()) {
         result.push(self.token);
@@ -351,7 +349,7 @@ macro bool add_error_token_at_start(Lexer* lexer, String message) @local
 
 // Create an error token at a particular place in the file.
 // used for pointing out errors in strings etc.
-macro bool add_error_token_at(Lexer* lexer, char* loc, isz len, String message) @local
+macro bool add_error_token_at(Lexer* lexer, char* loc, sz len, String message) @local
 {
     set_generic_token(lexer, INVALID_TOKEN, message);
     return false;
@@ -1193,7 +1191,7 @@ fn bool lexer_scan_token_inner(Lexer* lexer) @local
         return false;
     }
 
-    ichar c = peek(lexer);
+    char c = peek(lexer);
     next(lexer);
     switch (c) {
         case '\n':
@@ -1414,7 +1412,7 @@ fn bool lexer_scan_token_inner(Lexer* lexer) @local
             }
             if (c >= 'a' && c <= 'z') nextcase '_';  // goto IDENT;
             if (c >= 'A' && c <= 'Z') nextcase '_';  // goto IDENT;
-            if (c < 0) {
+            if (c > 127) {
                 return add_error_token(
                     lexer,
                     "The 0x ?? character may not be placed outside of a string or comment, did you forget a \" somewhere?"
@@ -1646,7 +1644,7 @@ enum TokenType : uint
     CT_STRINGIFY,  // $stringify
     CT_SWITCH,  // $switch
     CT_TYPEFROM,  // $typefrom
-    CT_TYPEOF,  // $typeof
+    CT_TYPEOF,  // $Typeof
     CT_VACOUNT,  // $vacount
     CT_VATYPE,  // $vatype
     CT_VACONST,  // $vaconst,
@@ -2006,7 +2004,7 @@ fn String token_type_to_string(TokenType type)
         case CHAR:
             return "char";
         case ISZ:
-            return "isz";
+            return "sz";
         case USZ:
             return "usz";
         case IPTR:
@@ -2098,7 +2096,7 @@ fn String token_type_to_string(TokenType type)
         case CT_TYPEFROM:
             return "$typefrom";
         case CT_TYPEOF:
-            return "$typeof";
+            return "$Typeof";
         case CT_STRINGIFY:
             return "$stringify";
         case CT_ECHO:
@@ -2217,7 +2215,7 @@ fn TokenType token_from_identifier(String indentifier)
         case "ushort":
         case "ichar":
         case "char":
-        case "isz":
+        case "sz":
         case "usz":
         case "iptr":
         case "uptr":
@@ -2254,7 +2252,7 @@ fn TokenType token_from_identifier(String indentifier)
         case "$stringify":
         case "$echo":
             return CT_IDENT;
-        case "$typeof":
+        case "$Typeof":
             return CT_TYPEOF;
 
             // ------

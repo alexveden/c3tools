@@ -209,7 +209,7 @@ fn void test_node() {
     test::eq(ast.@node_join(func.ftype, contents), "void");
     test::eq(func.params, null);
 
-    io::printf("\n\n``%s``", code[func.istart .. math::min((isz)func.iend, (isz)(code.len - 1))]);
+    io::printf("\n\n``%s``", code[func.istart .. math::min((sz)func.iend, (sz)(code.len - 1))]);
     test::eq(func.istart, 31);
     test::eq(func.iend, code.len - 4);
     test::eq(code[func.iend], '}');
@@ -242,7 +242,7 @@ fn List{int} test_node() {
     test::eq(ast.@node_join(func.ftype, contents), "List,{,int,}");
     test::eq(func.params, null);
 
-    io::printf("\n\n``%s``", code[func.istart .. math::min((isz)func.iend, (isz)(code.len - 1))]);
+    io::printf("\n\n``%s``", code[func.istart .. math::min((sz)func.iend, (sz)(code.len - 1))]);
     test::eq(func.istart, 31);
     test::eq(func.iend, code.len - 4);
     test::eq(code[func.iend], '}');
@@ -272,7 +272,7 @@ fn int[<2>] test_node() {
     test::eq(ast.@node_join(func.ftype, contents), "int,[<,2,>]");
     test::eq(func.params, null);
 
-    io::printf("\n\n``%s``", code[func.istart .. math::min((isz)func.iend, (isz)(code.len - 1))]);
+    io::printf("\n\n``%s``", code[func.istart .. math::min((sz)func.iend, (sz)(code.len - 1))]);
     test::eq(func.istart, 31);
     test::eq(func.iend, code.len - 4);
     test::eq(code[func.iend], '}');
@@ -302,7 +302,7 @@ fn MyType* test_node() {
     test::eq(ast.@node_join(func.ftype, contents), "MyType,*");
     test::eq(func.params, null);
 
-    io::printf("\n\n``%s``", code[func.istart .. math::min((isz)func.iend, (isz)(code.len - 1))]);
+    io::printf("\n\n``%s``", code[func.istart .. math::min((sz)func.iend, (sz)(code.len - 1))]);
     test::eq(func.istart, 31);
     test::eq(func.iend, code.len - 4);
     test::eq(code[func.iend], '}');
@@ -349,7 +349,7 @@ fn void test_node(int a, List{int} b) @test @inline @if(env::LIBC) {
     test::eq(ast.@node_len(func.attributes), 3);
     test::eq(ast.@node_join(func.attributes, contents), "@test,@inline,@if(env::LIBC)");
 
-    io::printf("\n\n``%s``", code[func.istart .. math::min((isz)func.iend, (isz)(code.len - 1))]);
+    io::printf("\n\n``%s``", code[func.istart .. math::min((sz)func.iend, (sz)(code.len - 1))]);
     test::eq(func.istart, 31);
     test::eq(func.iend, code.len - 4);
     test::eq(code[func.iend], '}');
@@ -454,9 +454,9 @@ fn void test_docstring_contracts()
     String code = `
 <* 
 My module 
-@param foo "some info"
+@param foo :"some info"
 @test
-@param [&inout] foo "some info"
+@param [&inout] foo :"some info"
 @return "some stuff"
 @return! Fault.SOME,IoError.ANOTHER 
 @requre a > 0, a < d
@@ -555,7 +555,7 @@ fn void test_node(int a, int b = 2) @test @inline @if(env::LIBC) {
     test::eq(ast.@node_len(func.attributes), 3);
     test::eq(ast.@node_join(func.attributes, contents), "@test,@inline,@if(env::LIBC)");
 
-    io::printf("\n\n``%s``", code[func.istart .. math::min((isz)func.iend, (isz)(code.len - 1))]);
+    io::printf("\n\n``%s``", code[func.istart .. math::min((sz)func.iend, (sz)(code.len - 1))]);
     test::eq(func.istart, 31);
     test::eq(func.iend, code.len - 4);
     test::eq(code[func.iend], '}');
@@ -594,7 +594,7 @@ fn MyType* MyFoo.test_node(&self) {
     // test::eq(param.param_type, null);
     test::eq(ast.@node_join(param.param_type, contents), "MyFoo");
 
-    io::printf("\n\n``%s``", code[func.istart .. math::min((isz)func.iend, (isz)(code.len - 1))]);
+    io::printf("\n\n``%s``", code[func.istart .. math::min((sz)func.iend, (sz)(code.len - 1))]);
     test::eq(func.istart, 31);
     test::eq(func.iend, code.len - 4);
     test::eq(code[func.iend], '}');
@@ -603,7 +603,7 @@ fn MyType* MyFoo.test_node(&self) {
 fn void test_one_linefunc()
 {
     String code = `module test::std::c3lang::ast;
-fn char! String.to_uchar(s, int base = 10) @inline @test => s.@to_integer(char, base) @foo;
+fn char? String.to_uchar(s, int base = 10) @inline @test => s.@to_integer(char, base) @foo;
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp_new(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
@@ -637,7 +637,7 @@ fn char! String.to_uchar(s, int base = 10) @inline @test => s.@to_integer(char, 
     test::eq(param.value, "base");
     test::eq(ast.@node_join(param.param_type, contents), "int,=,10");
 
-    io::printf("\n\n``%s``", code[func.istart .. math::min((isz)func.iend, (isz)(code.len - 1))]);
+    io::printf("\n\n``%s``", code[func.istart .. math::min((sz)func.iend, (sz)(code.len - 1))]);
     test::eq(func.istart, 31);
     test::eq(func.iend, code.len - 4);
     test::eq(code[func.iend], ';');
@@ -676,7 +676,7 @@ macro MyFoo.@test_macro(self) {
     // test::eq(param.param_type, null);
     test::eq(ast.@node_join(param.param_type, contents), "MyFoo");
 
-    io::printf("\n\n``%s``", code[func.istart .. math::min((isz)func.iend, (isz)(code.len - 1))]);
+    io::printf("\n\n``%s``", code[func.istart .. math::min((sz)func.iend, (sz)(code.len - 1))]);
     test::eq(func.istart, 31);
     test::eq(func.iend, code.len - 4);
     test::eq(code[func.iend], '}');
@@ -714,7 +714,7 @@ macro MyType{$it} MyFoo.@test_macro(self) {
     // test::eq(param.param_type, null);
     test::eq(ast.@node_join(param.param_type, contents), "MyFoo");
 
-    io::printf("\n\n``%s``", code[func.istart .. math::min((isz)func.iend, (isz)(code.len - 1))]);
+    io::printf("\n\n``%s``", code[func.istart .. math::min((sz)func.iend, (sz)(code.len - 1))]);
     test::eq(func.istart, 31);
     test::eq(func.iend, code.len - 4);
     test::eq(code[func.iend], '}');
@@ -753,7 +753,7 @@ macro @test_macro(self) {
     test::eq(param.param_type, null);
     test::eq(ast.@node_join(param.param_type, contents), "");
 
-    io::printf("\n\n``%s``", code[func.istart .. math::min((isz)func.iend, (isz)(code.len - 1))]);
+    io::printf("\n\n``%s``", code[func.istart .. math::min((sz)func.iend, (sz)(code.len - 1))]);
     test::eq(func.istart, 31);
     test::eq(func.iend, code.len - 4);
     test::eq(code[func.iend], '}');
@@ -797,7 +797,7 @@ macro @test_macro(Type* #self, $bar) {
     test::eq(param.value, "$bar");
     test::eq(ast.@node_join(param.param_type, contents), "");
 
-    io::printf("\n\n``%s``", code[func.istart .. math::min((isz)func.iend, (isz)(code.len - 1))]);
+    io::printf("\n\n``%s``", code[func.istart .. math::min((sz)func.iend, (sz)(code.len - 1))]);
     test::eq(func.istart, 31);
     test::eq(func.iend, code.len - 4);
     test::eq(code[func.iend], '}');
@@ -841,7 +841,7 @@ macro @test_macro(double... a, ...args) {
     test::eq(param.value, "args");
     test::eq(ast.@node_join(param.param_type, contents), "...");
 
-    io::printf("\n\n``%s``", code[func.istart .. math::min((isz)func.iend, (isz)(code.len - 1))]);
+    io::printf("\n\n``%s``", code[func.istart .. math::min((sz)func.iend, (sz)(code.len - 1))]);
     test::eq(func.istart, 31);
     test::eq(func.iend, code.len - 4);
     test::eq(code[func.iend], '}');
@@ -887,7 +887,7 @@ macro @test_macro(Type* #self @unused, $bar @export("foo") @ok) {
     test::eq(ast.@node_join(param.param_type, contents), "");
     test::eq(ast.@node_join(param.attributes, contents), `@export("foo"),@ok`);
 
-    io::printf("\n\n``%s``", code[func.istart .. math::min((isz)func.iend, (isz)(code.len - 1))]);
+    io::printf("\n\n``%s``", code[func.istart .. math::min((sz)func.iend, (sz)(code.len - 1))]);
     test::eq(func.istart, 31);
     test::eq(func.iend, code.len - 4);
     test::eq(code[func.iend], '}');
@@ -936,7 +936,7 @@ macro @for_each(list; @body(it))
     test::eq(ast.@node_join(param.param_type, contents), "(,it,)");
     test::eq(ast.@node_join(param.attributes, contents), "");
 
-    io::printf("\n\n``%s``", code[func.istart .. math::min((isz)func.iend, (isz)(code.len - 1))]);
+    io::printf("\n\n``%s``", code[func.istart .. math::min((sz)func.iend, (sz)(code.len - 1))]);
     test::eq(func.istart, 31);
     test::eq(code[func.iend], '}');
     test::eq(func.iend, code.len - 3);
@@ -983,7 +983,7 @@ enum Foo {
     test::eq(eval.value, "FOO");
 
     io::printf(
-        "\n\n``%s``", code[enum_type.istart .. math::min((isz)enum_type.iend, (isz)(code.len - 1))]
+        "\n\n``%s``", code[enum_type.istart .. math::min((sz)enum_type.iend, (sz)(code.len - 1))]
     );
     test::eq(enum_type.istart, 31);
     test::eq(code[enum_type.iend], '}');
@@ -1030,7 +1030,7 @@ enum Foo : int {
     test::eq(eval.value, "FOO");
 
     io::printf(
-        "\n\n``%s``", code[enum_type.istart .. math::min((isz)enum_type.iend, (isz)(code.len - 1))]
+        "\n\n``%s``", code[enum_type.istart .. math::min((sz)enum_type.iend, (sz)(code.len - 1))]
     );
     test::eq(enum_type.istart, 31);
     test::eq(code[enum_type.iend], '}');
@@ -1078,7 +1078,7 @@ enum Foo : int (String desc, bool active, Position pos) @test @if(env:FOO) {
     test::eq(eval.value, "FOO");
 
     io::printf(
-        "\n\n``%s``", code[enum_type.istart .. math::min((isz)enum_type.iend, (isz)(code.len - 1))]
+        "\n\n``%s``", code[enum_type.istart .. math::min((sz)enum_type.iend, (sz)(code.len - 1))]
     );
     test::eq(enum_type.istart, 31);
     test::eq(code[enum_type.iend], '}');
@@ -1129,7 +1129,7 @@ fault SomeFault @local @if(env::FOO)
     test::eq(eval.value, "FOO");
 
     io::printf(
-        "\n\n``%s``", code[enum_type.istart .. math::min((isz)enum_type.iend, (isz)(code.len - 1))]
+        "\n\n``%s``", code[enum_type.istart .. math::min((sz)enum_type.iend, (sz)(code.len - 1))]
     );
     test::eq(enum_type.istart, 31);
     test::eq(code[enum_type.iend], '}');
@@ -1201,7 +1201,7 @@ interface NodeI @local {
     test::eq(ast.@node_len(func.params), 0);
 
     io::printf(
-        "\n\n``%s``", code[ifc_type.istart .. math::min((isz)ifc_type.iend, (isz)(code.len - 1))]
+        "\n\n``%s``", code[ifc_type.istart .. math::min((sz)ifc_type.iend, (sz)(code.len - 1))]
     );
     test::eq(ifc_type.istart, 31);
     test::eq(code[ifc_type.iend], '}');
@@ -1213,7 +1213,7 @@ fn void test_interface_type_with_docs()
     String code = `module test::std::c3lang::ast;
 interface NodeI @local {
     <* Doc string
-    @param ast "some stuff"
+    @param ast :"some stuff"
     @requre {| return some; |}
     *>
     fn bool foo(Ast* ast, AstNode* node, Token* t) @local;
@@ -2000,7 +2000,7 @@ fn void test_def()
 {
     String code = `module test::std::c3lang::ast;
 <*def doc*>
-def Int32 = int;
+alias Int32 = int;
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp_new(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
@@ -2035,7 +2035,7 @@ fn void test_def_const()
 {
     String code = `module test::std::c3lang::ast;
 <*def doc*>
-def MY_CONST = int;
+alias MY_CONST = int;
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp_new(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
@@ -2208,7 +2208,7 @@ fn void test_def_fn_pointer()
 {
     String code = `module test::std::c3lang::ast;
 <*def doc*>
-def NodeParser = fn bool (Ast* ast, AstNode* node, Token* t, NodeParserState* state);
+alias NodeParser = fn bool (Ast* ast, AstNode* node, Token* t, NodeParserState* state);
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp_new(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
@@ -2566,7 +2566,7 @@ List{MyType} global_int @local @bar("foo");
 
     io::printf(
         "\n\n``%s``",
-        code[var_type.istart .. math::min((isz)var_type.iend, (isz)(code.len - 1))]
+        code[var_type.istart .. math::min((sz)var_type.iend, (sz)(code.len - 1))]
     );
     test::eq(var_type.istart, 43);
     test::eq(code[var_type.iend], ';');

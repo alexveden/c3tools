@@ -35,8 +35,8 @@ struct DocumentLocalImport
     }
 }
 
-$assert(DocumentLocalImport.sizeof == 16);
-$assert(DocumentLocalImport.alignof == 8);
+$assert(DocumentLocalImport::size == 16);
+$assert(DocumentLocalImport::alignment == 8);
 
 struct DocumentLocalSymbol
 {
@@ -52,18 +52,18 @@ struct DocumentLocalSymbol
     }
 }
 
-$assert(DocumentLocalSymbol.sizeof == 48);
+$assert(DocumentLocalSymbol::size == 48);
 
-fn PositionContext* PositionContext.new_init(Allocator allc, Position pos) @operator(construct)
+fn PositionContext* new_PositionContext(Allocator allc, Position pos)
 {
-    PositionContext* ctx = allc.acquire(PositionContext.sizeof, NO_ZERO)!!;
+    PositionContext* ctx = allc.acquire(PositionContext::size, NO_ZERO)!!;
     *ctx = {
         .location = NA,
         .cursor = pos,
     };
-    ctx.imports.new_init(initial_capacity: 32, allocator: allc);
-    ctx.local_sym.new_init(initial_capacity: 32, allocator: allc);
-    ctx.tokens.new_init(initial_capacity: 32, allocator: allc);
+    ctx.imports.init(allocator: allc, initial_capacity: 32);
+    ctx.local_sym.init(allocator: allc, initial_capacity: 32);
+    ctx.tokens.init(allocator: allc, initial_capacity: 32);
     return ctx;
 }
 
@@ -78,13 +78,13 @@ fn void PositionContext.free(&self, Allocator allc)
 <*
  Processes a context around cursor + current module/imports + all local variables.
 
- @param [in] full_source_code "full source code of a file"
- @param [in] ast "current ast representing full_source_code"
- @param [in] proj "current project"
+ @param [in] full_source_code :"full source code of a file"
+ @param [in] ast :"current ast representing full_source_code"
+ @param [in] proj :"current project"
  @require ast != null
  @require full_source_code.len > 0
 *>
-fn void! PositionContext.process(&self, String full_source_code, Ast* ast, LspProject* proj)
+fn void? PositionContext.process(&self, String full_source_code, Ast* ast, LspProject* proj)
 {
     assert(self.location == NA, "double call?");
 
@@ -163,7 +163,7 @@ fn void! PositionContext.process(&self, String full_source_code, Ast* ast, LspPr
 
     if(catch err = self.process_imports(mod, proj)) {
         log::debug("Context imports error: %s", err);
-        return err?;
+        return err~;
     }
 }
 
@@ -173,7 +173,7 @@ fn void! PositionContext.process(&self, String full_source_code, Ast* ast, LspPr
 *
 */
 
-fn void! PositionContext.process_imports(&self, AstModule* mod, LspProject* proj)
+fn void? PositionContext.process_imports(&self, AstModule* mod, LspProject* proj)
 {
 
 }
@@ -454,7 +454,7 @@ fn bool PositionContext.decl_scope_found_pos(&self, Token* t) @private
     return false;
 }
 
-fn void! PositionContext._process_scope_fn(&self, String source, AstCallable* func) @private
+fn void? PositionContext._process_scope_fn(&self, String source, AstCallable* func) @private
 {
     log::trace("Resolving function scope: %s", func.value);
     Lexer lexer;

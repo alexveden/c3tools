@@ -4,7 +4,7 @@ import std::collections::list;
 import c3lib::codegen;
 import c3tools::codefmt::codecorpus @public;
 
-fn void! load_corpus(CodeGen* code, String path) @local
+fn void? load_corpus(CodeGen* code, String path) @local
 {
     assert(path);
 
@@ -12,13 +12,13 @@ fn void! load_corpus(CodeGen* code, String path) @local
     io::printfn("Processing path: %s", p.str_view());
 
     if (!path::exists(p)) {
-        return IoError.FILE_NOT_FOUND?;
+        return IoError.FILE_NOT_FOUND~;
     }
     if (!path::is_dir(p)) {
-        return IoError.FILE_NOT_DIR?;
+        return IoError.FILE_NOT_DIR~;
     }
 
-    path::PathWalker fnwalk = fn bool! (Path p, bool is_dir, void* ctx) {
+    path::PathWalker fnwalk = fn bool? (Path p, bool is_dir, void* ctx) {
         CodeGen* code = ctx;
 
         if (is_dir) return false;
@@ -30,7 +30,7 @@ fn void! load_corpus(CodeGen* code, String path) @local
 
         if (catch err = corpus) {
             io::printfn("Error parsing corpus (%s): %s", err, p.str_view());
-            return err?;
+            return err~;
         }
 
         String file_part = p.basename();

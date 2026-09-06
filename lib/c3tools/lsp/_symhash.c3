@@ -27,8 +27,8 @@ struct SymbolItem2 @align(64)
     }
 }
 
-$assert(SymbolItem2.sizeof == 64);
-$assert(SymbolItem2.alignof == 64);
+$assert(SymbolItem2::size == 64);
+$assert(SymbolItem2::alignment == 64);
 
 struct SymbolCache2 @align(64)
 {
@@ -40,20 +40,20 @@ struct SymbolCache2 @align(64)
 }
 
 // cacheline aligned
-$assert(SymbolCache2.sizeof == 64);
-$assert(SymbolCache2.alignof == 64);
+$assert(SymbolCache2::size == 64);
+$assert(SymbolCache2::alignment == 64);
 
 <*
 @require capacity >= 16
 @require grow_factor > 0.05 && grow_factor <= 1.0
 *>
-fn void! SymbolCache2.init(&self, Allocator alloc, uint capacity, float grow_factor = 0.2)
+fn void? SymbolCache2.init(&self, Allocator alloc, uint capacity, float grow_factor = 0.2)
 {
     *self = {
         .items_capacity = capacity,
         .alloc = alloc,
         .grow_factor = grow_factor,
-        .items = alloc.acquire(SymbolItem2.sizeof * capacity,ZERO,SymbolItem2.alignof)!,
+        .items = alloc.acquire(SymbolItem2::size * capacity,ZERO,SymbolItem2::alignment)!,
     };
 }
 
@@ -70,9 +70,9 @@ macro String SymbolItem2.str_view(&self)
     return (String)self.name[:self.name_len];
 }
 
-macro String! SymbolItem2.full_name(&self)
+macro String? SymbolItem2.full_name(&self)
 {
-    if (self.name_len >= 31) return LspError.NAME_TOO_LONG?;
+    if (self.name_len >= 31) return NAME_TOO_LONG~;
     return self.str_view();
 }
 
@@ -84,13 +84,13 @@ macro uint copy_name(char[32]* buf, String name) @local
     return len;
 }
 
-fn SymbolItem2*! SymbolCache2.add(&self, String name)
+fn SymbolItem2*? SymbolCache2.add(&self, String name)
 {
     char[32] buf @align(64);
     uint name_len = copy_name(&buf, name);
 
     if (self.items_len+1 == self.items_capacity) {
-        self.grow(max(16, (uint)(self.items_capacity * self.grow_factor)))!;
+        self.grow(max(16u, (uint)(self.items_capacity * self.grow_factor)))!;
     }
 
     SymbolItem2* items = self.items;
@@ -99,15 +99,15 @@ fn SymbolItem2*! SymbolCache2.add(&self, String name)
     return self._insert_item(&buf, name_len, pos);
 }
 
-fn void! SymbolCache2.grow(&self, uint nitems)
+fn void? SymbolCache2.grow(&self, uint nitems)
 {
     assert(nitems > 0 && nitems <= 100000);
 
-    usz new_size = (usz)self.items_capacity + (usz)nitems;
-    self.items = self.alloc.resize(self.items, new_size * SymbolItem2.sizeof, SymbolItem2.alignof)!;
+    sz new_size = (sz)self.items_capacity + (sz)nitems;
+    self.items = self.alloc.resize(self.items, new_size * SymbolItem2::size, SymbolItem2::alignment)!;
 
     // nullify new memory chunk
-    for(usz i = self.items_capacity; i < new_size; i++) {
+    for(sz i = (sz)self.items_capacity; i < new_size; i++) {
         self.items[i] = {};
     }
     self.items_capacity = (uint)new_size;
@@ -121,12 +121,12 @@ macro SymbolItem2* SymbolCache2._insert_item(&self, char[32]* name, uint name_le
     SymbolItem2* items = self.items;
     self.items_len++;
 
-    for (int i = self.items_len - 1; i > insert_at; i--) {
+    for (uint i = self.items_len - 1; i > insert_at; i--) {
         items[i] = items[i - 1];
     }
     SymbolItem2* it = &items[insert_at];
 
-    mem::set(&it.name, 0, SymbolItem2.sizeof);
+    mem::set(&it.name, 0, SymbolItem2::size);
     mem::copy(&it.name, name, 32);
     assert(name_len > 0 && name_len < 32);
     it.name_len = name_len;
@@ -165,15 +165,15 @@ macro bool starts_with(SymbolItem2* item, char[32]* needle, uint needle_len) @pr
     uint* iti = (uint*)&item.name;
     uint* needlei = (uint*)needle;
 
-    uint nsteps = needle_len / uint.sizeof;
-    uint remainder = needle_len % uint.sizeof;
+    uint nsteps = needle_len / uint::size;
+    uint remainder = needle_len % uint::size;
 
     for (uint i = 0; i < nsteps; i++) {
         if (iti[i] != needlei[i]) return false;
     }
 
-    char* itc = &item.name[nsteps * uint.sizeof];
-    char* needlec = &needle[0][nsteps * uint.sizeof];
+    char* itc = &item.name[nsteps * uint::size];
+    char* needlec = &needle[0][nsteps * uint::size];
 
     for (uint i = 0; i < remainder; i++) {
         if (itc[i] != needlec[i]) return false;
@@ -193,10 +193,10 @@ struct SymbolItemIterator2 @align(64)
     bool unique;
 }
 
-$assert(SymbolItemIterator2.sizeof == 64);
-$assert(SymbolItemIterator2.alignof == 64);
+$assert(SymbolItemIterator2::size == 64);
+$assert(SymbolItemIterator2::alignment == 64);
 
-macro SymbolItemIterator2! SymbolCache2.find(
+macro SymbolItemIterator2? SymbolCache2.find(
     &self, String filter, bool starts_with = false, bool unique = false
 )
 {
@@ -207,7 +207,7 @@ macro SymbolItemIterator2! SymbolCache2.find(
     uint pos = self._find_insert_position(&it.filter);
 
     if (pos == self.items_len || !eq_item(&items[pos].name, &it.filter)) {
-        return LspError.SYMBOL_NOT_FOUND?;
+        return SYMBOL_NOT_FOUND~;
     }
     // it.item = &items[pos];
     it.cursor = pos;
@@ -217,7 +217,7 @@ macro SymbolItemIterator2! SymbolCache2.find(
     return it;
 }
 
-macro SymbolItem2*! SymbolItemIterator2.next(&self)
+macro SymbolItem2*? SymbolItemIterator2.next(&self)
 {
     assert(self.items_len == self.collection.len(), "collection changed during iteration");
 
@@ -241,7 +241,7 @@ macro SymbolItem2*! SymbolItemIterator2.next(&self)
         return next;
     }
 
-    return LspError.SYMBOL_NOT_FOUND?;
+    return SYMBOL_NOT_FOUND~;
 }
 
 macro uint SymbolCache2._find_insert_position(&self, char[32]* name)

@@ -5,7 +5,7 @@ import c3tools::ast::lexer @public;
 <*
  Returns TokenType of current scope 
 
- @param offset "1 - last, 2 - last-2, etc.."
+ @param offset :"1 - last, 2 - last-2, etc.."
  @return "current scope, or INVALID_TOKEN if offset if too high or no scope at all"
  @require offset > 0
 *>
@@ -330,7 +330,7 @@ fn bool Ast.parse_function(&ast, AstNode* node, Token* t, NodeParserState* state
                     ast.@allc_add(AstNode, &node_func.name, t);
                 case LPAREN:
                     if (state.scope_depth == 1) {
-                        DString fname = dstring::temp_new();
+                        DString fname = dstring::temp();
                         node_func.value = ast.@allc_str(ast.@node_join(node_func.name, fname, "."));
                         nextcase STATE: state.transition(VAR);
                     }

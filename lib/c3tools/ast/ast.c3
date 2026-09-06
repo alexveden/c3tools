@@ -11,12 +11,12 @@ struct Ast
 {
     String path;
     AstModule* modules;
-    allocator::DynamicArenaAllocator* _allocator;
+    DynamicArenaAllocator* _allocator;
     Lexer lexer;
     List{NodeParserState} state_stack;
 }
 
-def NodeParser = fn bool (Ast* ast, AstNode* node, Token* t, NodeParserState* state);
+alias NodeParser = fn bool (Ast* ast, AstNode* node, Token* t, NodeParserState* state);
 
 struct NodeParserState
 {
@@ -37,7 +37,7 @@ struct AstNode
     AstNode* next;
     String value;
 }
-$assert(AstNode.sizeof == 40);
+$assert(AstNode::size == 40);
 
 struct AstModule
 {
@@ -102,7 +102,7 @@ struct AstImport
     AstNode* name;
     AstNode* attributes;
 }
-$assert(AstImport.sizeof == 56);
+$assert(AstImport::size == 56);
 
 struct AstDoc
 {
@@ -123,9 +123,9 @@ struct AstDocContract
 macro @node_last(self) @private
 {
     assert(self != null);
-    $typeof(self) node = self;
+    $Typeof(self) node = self;
     while (node.next) {
-        node = ($typeof(self))node.next;
+        node = ($Typeof(self))node.next;
     }
     return node;
 }
@@ -148,13 +148,13 @@ macro @node_foreach(#self; @body(item))
     var node = #self;
     while (node) {
         @body(node);
-        node = ($typeof(#self))node.next;
+        node = ($Typeof(#self))node.next;
     }
 }
 
 macro Ast.@allc_add(&self, $Type, AstNode** collection, lexer::Token* token) @private
 {
-    $Type* result = self._allocator.acquire($Type.sizeof, NO_ZERO, $Type.alignof)!!;
+    $Type* result = self._allocator.acquire($Type::size, NO_ZERO, $Type::alignment)!!;
     *result = {
         .type = token.type,
         .istart = token.offset,
@@ -167,10 +167,10 @@ macro Ast.@allc_add(&self, $Type, AstNode** collection, lexer::Token* token) @pr
 macro Ast.@node_join(self, node, DString out_str, String sep = ",")
 {
     out_str.clear();
-    $typeof(node) _node = node;
+    $Typeof(node) _node = node;
     while (_node) {
         out_str.append(_node.value);
-        _node = ($typeof(node))_node.next;
+        _node = ($Typeof(node))_node.next;
         if (_node) {
             out_str.append(sep);
         }
@@ -181,10 +181,10 @@ macro Ast.@node_join(self, node, DString out_str, String sep = ",")
 macro uint Ast.@node_len(self, node)
 {
     uint len = 0;
-    $typeof(node) _node = node;
+    $Typeof(node) _node = node;
     while (_node) {
         len++;
-        _node = ($typeof(node))_node.next;
+        _node = ($Typeof(node))_node.next;
     }
     return len;
 }
@@ -192,11 +192,11 @@ macro uint Ast.@node_len(self, node)
 macro Ast.@node_at(self, node, uint index)
 {
     uint len = 0;
-    $typeof(node) _node = node;
+    $Typeof(node) _node = node;
     while (_node) {
         if (len == index) return _node;
         len++;
-        _node = ($typeof(node))_node.next;
+        _node = ($Typeof(node))_node.next;
     }
     return _node;
 }
@@ -214,8 +214,8 @@ fn Ast parse(
     Ast self;
     if (allc == null) {
         // typically this will be actual only for tests
-        self._allocator = mem::alloc(DynamicArenaAllocator);
-        self._allocator.init(1024, allocator::temp());
+        self._allocator = alloc::new(mem, DynamicArenaAllocator);
+        self._allocator.init(mem, 1024);
     } else {
         self._allocator = allc;
     }
@@ -232,7 +232,7 @@ fn Ast parse(
     );
     current_module.file_path = self.path;
 
-    self.state_stack.new_init();
+    self.state_stack.init(mem);
     defer self.state_stack.free();
 
     while LOOP: (self.lexer.next_token()) {
@@ -322,7 +322,7 @@ fn Ast parse(
             switch (node.type) {
                 case MODULE:
                     assert(node == current_module);
-                    DString mname = dstring::temp_new();
+                    DString mname = dstring::temp();
                     node.value = self.@allc_str(self.@node_join(current_module.name, mname, "::"));
                     current_module.hash.init();
                     current_module.hash.update(node.value);

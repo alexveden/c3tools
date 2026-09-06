@@ -20,7 +20,7 @@ struct Config
     }
 }
 
-fn void! command_compile(Config* config, ArgParse* agp)
+fn void? command_compile(Config* config, ArgParse* agp)
 {
     assert(agp.arguments[0] == "compile");
 
@@ -42,7 +42,7 @@ fn void! command_compile(Config* config, ArgParse* agp)
     };
     if (catch err = sub_args.parse(agp.arguments)) {
         sub_args.print_usage()!!;
-        return err?;
+        return err~;
     }
 
     io::printfn("Compile command:");
@@ -98,9 +98,9 @@ fn int main(String[] args)
                 .short_name = 'O',
                 .value = &config,
                 .help = "optimization level [default: O0]",
-                .callback = fn void! (ArgOpt* opt, String value) {
+                .callback = fn void? (ArgOpt* opt, String value) {
                     Config* ctx = anycast(opt.value, Config)!;
-                    int level = value.to_integer(int)!;
+                    int level = string::to_integer{int}(value)!;
                     io::printfn("optimization level arg callback: -O%s", value);
                     switch (level) {
                         case 0:

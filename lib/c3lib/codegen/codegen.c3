@@ -1,11 +1,11 @@
 <*
  Code generation tool for C3, mimics original code structure
 
- Example: 
+ Example:
 
 ```c3
 
-CodeGen* c = CodeGen{}.new_init(); 
+CodeGen* c = CodeGen{}.new_init();
 defer c.free();
 
 c.@module("myfoo @if(%d)", c.indent);
@@ -38,16 +38,16 @@ struct CodeGen
 }
 
 <*
- CodeGen constructor 
+ CodeGen constructor
 *>
 fn CodeGen* CodeGen.new_init(&self)
 {
-    self.buf.new_init();
+    self.buf.init(mem);
     return self;
 }
 
 <*
- CodeGen destructor 
+ CodeGen destructor
 *>
 fn void CodeGen.free(&self)
 {
@@ -60,44 +60,62 @@ fn void CodeGen.reset(&self)
     self.buf.clear();
 }
 
-<* Writes new code statement indent + code + ;\n *>
-macro CodeGen.wn(&self, String format, args...)
-{
-    self.ws(format, ...args);
-    self.buf.appendf(";\n");
-}
-
-<* Writes new code (with indentation) *>
-macro CodeGen.ws(&self, String format, args...)
+<* Writes current indentation *>
+macro void CodeGen._indent_spaces(&self) @private
 {
     for (int i = 0; i < self.indent; i++) {
         self.buf.append(" ");
     }
+}
+
+<* Writes new code (with indentation) *>
+macro void CodeGen.ws(&self, String format, args...)
+{
+    self._indent_spaces();
     self.buf.appendf(format, ...args);
 }
 
-<* Gen c3 module statement *>
-macro CodeGen.@module(&self, #format, args...)
+<* Writes new code statement indent + code + ;\n *>
+macro void CodeGen.wn(&self, String format, args...)
 {
-    self.buf.appendf("module " +++ #format +++ ";\n", ...args);
+    self.ws(format, ...args);
+    self.buf.append(";\n");
+}
+
+<* Gen c3 module statement *>
+macro void CodeGen.@module(&self, String format, args...)
+{
+    self._indent_spaces();
+    self.buf.append("module ");
+    self.buf.appendf(format, ...args);
+    self.buf.append(";\n");
 }
 
 <* Gen c3 import statement *>
-macro CodeGen.@import(&self, #format, args...)
+macro void CodeGen.@import(&self, String format, args...)
 {
-    self.buf.appendf("import " +++ #format +++ ";\n", ...args);
+    self._indent_spaces();
+    self.buf.append("import ");
+    self.buf.appendf(format, ...args);
+    self.buf.append(";\n");
 }
 
 <* Gen c3 return statement *>
-macro CodeGen.@return(&self, #format, args...)
+macro void CodeGen.@return(&self, String format, args...)
 {
-    self.ws("return " +++ #format +++ ";\n", ...args);
+    self._indent_spaces();
+    self.buf.append("return ");
+    self.buf.appendf(format, ...args);
+    self.buf.append(";\n");
 }
 
 <* Gen c3 if statement *>
-macro CodeGen.@if(&self, #format, args...; @body())
+macro void CodeGen.@if(&self, String format, args...; @body())
 {
-    self.ws("if(" +++ #format +++ ") {\n", ...args);
+    self._indent_spaces();
+    self.buf.append("if(");
+    self.buf.appendf(format, ...args);
+    self.buf.append(") {\n");
     self.indent += 4;
     @body();
     self.indent -= 4;
@@ -105,11 +123,14 @@ macro CodeGen.@if(&self, #format, args...; @body())
 }
 
 <* Gen c3 function body and scope *>
-macro CodeGen.@fn(&self, #format, args...; @body())
+macro void CodeGen.@fn(&self, String format, args...; @body())
 {
     if (self.indent == 0) self.ws("\n");
 
-    self.ws("fn " +++ #format +++ " \n{\n", ...args);
+    self._indent_spaces();
+    self.buf.append("fn ");
+    self.buf.appendf(format, ...args);
+    self.buf.append("\n{\n");
     self.indent += 4;
     @body();
     self.indent -= 4;
@@ -117,12 +138,14 @@ macro CodeGen.@fn(&self, #format, args...; @body())
 }
 
 <* Gen c3 struct (support sub-structs as well) *>
-macro CodeGen.@struct(&self, #format, args...; @body())
+macro void CodeGen.@struct(&self, String format, args...; @body())
 {
     if (self.indent == 0) self.ws("\n");
 
-    self.ws("struct " +++ #format +++ " \n", ...args);
-    self.ws("{\n");
+    self._indent_spaces();
+    self.buf.append("struct ");
+    self.buf.appendf(format, ...args);
+    self.buf.append("\n{\n");
     self.indent += 4;
     @body();
     self.indent -= 4;

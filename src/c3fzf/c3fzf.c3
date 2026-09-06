@@ -81,15 +81,15 @@ fn int main(String[] args)
     return 0;
 }
 
-fn void! find(FzfSettings* settings) @local
+fn void? find(FzfSettings* settings) @local
 {
     if (settings.preview && settings.module_filter == ".") {
         io::printfn("You must pass full module name in a module filter argument, got .");
-        return FzfFault.BAD_ARGUMENT?;
+        return FzfFault.BAD_ARGUMENT~;
     }
     if (!settings.project_path) {
         io::printfn("project_path is not set");
-        return FzfFault.BAD_ARGUMENT?;
+        return FzfFault.BAD_ARGUMENT~;
     }
 
     Path proj_abs = path::temp_new(settings.project_path).new_absolute()!;
@@ -110,7 +110,7 @@ fn void! find(FzfSettings* settings) @local
 
     if (catch err = proj.load()) {
         io::printfn("c3 project load failed: %s", err);
-        return err?;
+        return err~;
     }
 
     proj.load_symbols()!;
@@ -155,7 +155,7 @@ fn void! find(FzfSettings* settings) @local
         io::printfn(
             "No declarations found with name: %s: %s", settings.module_filter, settings.type_filter
         );
-        return FzfFault.MODULE_NOT_FOUND?;
+        return FzfFault.MODULE_NOT_FOUND~;
     }
 
     sort::quicksort(declarations, &cmp_decl);
@@ -188,7 +188,7 @@ fn int cmp_str(String a, String b)
     return (int)(an - bn);
 }
 
-fn void! print_modules_list(FzfSettings* settings, LspProject* proj) @local
+fn void? print_modules_list(FzfSettings* settings, LspProject* proj) @local
 {
     List{String} modules;
     modules.new_init(proj.modules.len());
@@ -203,7 +203,7 @@ fn void! print_modules_list(FzfSettings* settings, LspProject* proj) @local
     }
     if (!modules.len()) {
         io::printfn("No modules found with name: %s", settings.module_filter);
-        return FzfFault.MODULE_NOT_FOUND?;
+        return FzfFault.MODULE_NOT_FOUND~;
     }
 
     sort::quicksort(modules, &cmp_str);
@@ -396,7 +396,7 @@ fn String strip_path(FzfSettings* settings, String path) {
     return result;
 }
 
-fn void! print_preview(
+fn void? print_preview(
     FzfSettings* settings, LspProject* proj, List{ModuleDecl} declarations, bool is_full_preview
 ) @local
 {
