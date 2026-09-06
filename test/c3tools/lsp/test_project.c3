@@ -28,7 +28,7 @@ fn void test6(int a) => a * 2;
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: false);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);

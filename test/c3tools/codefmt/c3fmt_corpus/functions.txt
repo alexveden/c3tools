@@ -105,7 +105,7 @@ bar, na   ,    varg...
 ) { return   0   ;}
 
 --------------------------------------------------------------------------------
-fn String[]! Foo.main(String[] args, int* foo, List{float} bar, na, varg...)
+fn String[]! Foo.main(String[] args, int* foo, List {float}bar, na, varg...)
 {
     return 0;
 }
@@ -134,7 +134,7 @@ fn String[]! Foo.main(String[] args, int* foo, List{float} bar, MySuperClass[] l
 
 --------------------------------------------------------------------------------
 fn String[]! Foo.main(
-    String[] args, int* foo, List{float} bar, MySuperClass[] last
+    String[] args, int* foo, List {float}bar, MySuperClass[] last
 )
 {
     return 0;
@@ -143,7 +143,7 @@ fn String[]! Foo.main(
 long_arguments_multiline
 ================================================================================
 
-fn String[]! Foo.main(SoTypeIsHuuuuuuge ok, String[] args, int* foo, List{float} bar, MySuperClass[] last, List(<ThisIsTooBig>) too_be_true
+fn String[]! Foo.main(SoTypeIsHuuuuuuge ok, String[] args, int* foo, List{float} bar, MySuperClass[] last, List{ThisIsTooBig} too_be_true
 ) { return   0   ;}
 
 --------------------------------------------------------------------------------
@@ -151,9 +151,9 @@ fn String[]! Foo.main(
     SoTypeIsHuuuuuuge ok,
     String[] args,
     int* foo,
-    List{float} bar,
+    List {float}bar,
     MySuperClass[] last,
-    List{ThisIsTooBig} too_be_true
+    List {ThisIsTooBig}too_be_true
 )
 {
     return 0;
@@ -172,7 +172,7 @@ bar, na   ,
 fn String[]! Foo.main(
     String[] args,
     int* foo,
-    List{float} bar,
+    List {float}bar,
     na,
 )
 {
@@ -267,7 +267,7 @@ fn void remove_using_test()
         assert(removed == 3);
     thread.create(fn int(void* arg)
     {
-        UnbufferedChannel{int} c = (UnbufferedChannel(<int>))arg;
+        UnbufferedChannel{int} c = (UnbufferedChannel{int})arg;
         c.push(123)!!;
         if (foo) {
         c.push(321)!!; }
@@ -286,7 +286,7 @@ fn void remove_using_test()
     );
     assert(removed == 3);
     thread.create(fn int (void* arg) {
-        UnbufferedChannel{int} c = (UnbufferedChannel(<int>))arg;
+        UnbufferedChannel { int }c = (UnbufferedChannel {int}) arg;
         c.push(123)!!;
         if (foo) {
             c.push(321)!!;
@@ -478,14 +478,14 @@ fn_variable_invalid_arg_list
 
 macro parse_callable_params()
 {
-    var check_sort = fn bool ($Type list, usz start, usz end, $typeof(cmp) cmp) {
+    var check_sort = fn bool ($Type list, usz start, usz end, $Typeof(cmp) cmp) {
         return true;
     };
 }
 --------------------------------------------------------------------------------
 macro parse_callable_params()
 {
-    var check_sort = fn bool ($Type list, usz start, usz end, $typeof(cmp) cmp) {
+    var check_sort = fn bool ($Type list, usz start, usz end, $Typeof(cmp) cmp) {
         return true;
     };
 }

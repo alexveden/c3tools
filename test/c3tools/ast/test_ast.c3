@@ -19,7 +19,7 @@ fn void test_node() {
 
     String path = "foo.c3";
     Ast ast = ast::parse(contents.str_view(), path, print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::eq(ast.path, "foo.c3");
@@ -58,7 +58,7 @@ fn void test_module_no_attr()
 
     String path = "foo.c3";
     Ast ast = ast::parse(contents.str_view(), path);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     AstModule* m = ast.@node_at(ast.modules, 0);
@@ -79,7 +79,7 @@ fn void test_module_imports()
 
     String path = "foo.c3";
     Ast ast = ast::parse(contents.str_view(), path);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::eq(ast.@node_len(ast.modules), 2u);
@@ -193,7 +193,7 @@ fn void test_node() {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -227,7 +227,7 @@ fn List{int} test_node() {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -257,7 +257,7 @@ fn int[<2>] test_node() {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -287,7 +287,7 @@ fn MyType* test_node() {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -317,7 +317,7 @@ fn void test_node(int a, List{int} b) @test @inline @if(env::LIBC) {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -366,7 +366,7 @@ fn void test_import()
 
     String path = "foo.c3";
     Ast ast = ast::parse(contents.str_view(), path);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     AstModule* m = ast.@node_at(ast.modules, 0);
@@ -401,7 +401,7 @@ module test::std::c3lang::ast;
 
     String path = "foo.c3";
     Ast ast = ast::parse(contents.str_view(), path, true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     AstModule* m = ast.@node_at(ast.modules, 0);
@@ -432,7 +432,7 @@ fn void test_node() {
 
     String path = "foo.c3";
     Ast ast = ast::parse(contents.str_view(), path, true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     AstModule* m = ast.@node_at(ast.modules, 0);
@@ -467,7 +467,7 @@ module test::std::c3lang::ast;
 
     String path = "foo.c3";
     Ast ast = ast::parse(contents.str_view(), path, true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     AstModule* m = ast.@node_at(ast.modules, 0);
@@ -485,7 +485,7 @@ module test::std::c3lang::ast;
     contract = ast.@node_at(m.docs.contracts, 0);
     test::eq(contract.value, "@param");
     test::eq(contract.type, TokenType.AT_IDENT);
-    test::eq(ast.@node_join(contract.items, contents), `foo,"some info"`);
+    test::eq(ast.@node_join(contract.items, contents), `foo,:,"some info"`);
 
     contract = ast.@node_at(m.docs.contracts, 1);
     test::eq(contract.value, "@test");
@@ -495,7 +495,7 @@ module test::std::c3lang::ast;
     contract = ast.@node_at(m.docs.contracts, 2);
     test::eq(contract.value, "@param");
     test::eq(contract.type, TokenType.AT_IDENT);
-    test::eq(ast.@node_join(contract.items, contents), `foo,"some info"`);
+    test::eq(ast.@node_join(contract.items, contents), `foo,:,"some info"`);
 
     contract = ast.@node_at(m.docs.contracts, 3);
     test::eq(contract.value, "@return");
@@ -523,7 +523,7 @@ fn void test_node(int a, int b = 2) @test @inline @if(env::LIBC) {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -570,7 +570,7 @@ fn MyType* MyFoo.test_node(&self) {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -607,7 +607,7 @@ fn char? String.to_uchar(s, int base = 10) @inline @test => s.@to_integer(char, 
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -618,7 +618,7 @@ fn char? String.to_uchar(s, int base = 10) @inline @test => s.@to_integer(char, 
     test::ne(func, null);
 
     test::eq(func.type, TokenType.FN);
-    test::eq(ast.@node_join(func.ftype, contents), "char,!");
+    test::eq(ast.@node_join(func.ftype, contents), "char,?");
     test::eq(ast.@node_join(func.name, contents), "String,to_uchar");
     test::eq(ast.@node_join(func.attributes, contents), "@inline,@test");
     test::ne(func.params, null);
@@ -652,7 +652,7 @@ macro MyFoo.@test_macro(self) {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -691,7 +691,7 @@ macro MyType{$it} MyFoo.@test_macro(self) {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -729,7 +729,7 @@ macro @test_macro(self) {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -768,7 +768,7 @@ macro @test_macro(Type* #self, $bar) {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -812,7 +812,7 @@ macro @test_macro(double... a, ...args) {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -856,7 +856,7 @@ macro @test_macro(Type* #self @unused, $bar @export("foo") @ok) {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -905,7 +905,7 @@ macro @for_each(list; @body(it))
 }//`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -953,7 +953,7 @@ enum Foo {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -1001,7 +1001,7 @@ enum Foo : int {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -1048,7 +1048,7 @@ enum Foo : int (String desc, bool active, Position pos) @test @if(env:FOO) {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -1097,7 +1097,7 @@ fault SomeFault @local @if(env::FOO)
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -1146,7 +1146,7 @@ interface NodeI @local {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -1223,7 +1223,7 @@ interface NodeI @local {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -1297,7 +1297,7 @@ struct MyStruct @local {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -1356,7 +1356,7 @@ struct MyStruct @local {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -1415,7 +1415,7 @@ struct MyStruct @local {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -1485,7 +1485,7 @@ struct MyStruct @local {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -1553,7 +1553,7 @@ struct MyStruct @local {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -1653,7 +1653,7 @@ struct MyStruct @local {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -1716,7 +1716,7 @@ struct MyStruct @local {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -1778,7 +1778,7 @@ union MyUnion @local {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -1840,7 +1840,7 @@ struct MyUnion @local {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -1898,7 +1898,7 @@ bitstruct MyBit @local : char
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -1958,7 +1958,7 @@ struct MyBit {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -2004,7 +2004,7 @@ alias Int32 = int;
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -2039,7 +2039,7 @@ alias MY_CONST = int;
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -2073,7 +2073,7 @@ def @Int32 = { @foo @bar };
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -2107,7 +2107,7 @@ def IntList32 @test @foo = inline List{int};
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -2142,7 +2142,7 @@ distinct Int32 = int;
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -2177,7 +2177,7 @@ const Int32 A_FOO_BAR = 123;
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -2212,7 +2212,7 @@ alias NodeParser = fn bool (Ast* ast, AstNode* node, Token* t, NodeParserState* 
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -2252,7 +2252,7 @@ fn void test_module_imports_comma_sep()
 
     String path = "foo.c3";
     Ast ast = ast::parse(contents.str_view(), path, true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::eq(ast.@node_len(ast.modules), 1u);
@@ -2296,7 +2296,7 @@ macro fetch_add(ptr, y, AtomicOrdering $ordering = SEQ_CONSISTENT, bool $volatil
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -2333,7 +2333,7 @@ macro MyType.fetch_add(ptr, y, AtomicOrdering $ordering = SEQ_CONSISTENT, bool $
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -2370,7 +2370,7 @@ fn MyType* MyFoo.test_node(&self) {
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -2408,7 +2408,7 @@ int global_int @local @bar("foo") = 2;
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -2443,7 +2443,7 @@ tlocal int global_int @local @bar("foo") = 2;
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -2478,7 +2478,7 @@ MyType global_int @local @bar("foo");
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -2512,7 +2512,7 @@ char[10] global_int @local @bar("foo");
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -2546,7 +2546,7 @@ List{MyType} global_int @local @bar("foo");
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);
@@ -2592,7 +2592,7 @@ fn void test6(int a) => a * 2;
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
-    defer mem::free(ast._allocator);
+    defer ast.free();
     contents.clear();
 
     test::ne(ast.modules, null);

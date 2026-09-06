@@ -354,7 +354,7 @@ fn void test_position_while_with_catch_double_variable()
 
 fn void test_position_while_typeof()
 {
-    String code = `while ($typeof(x) z = foo())`;
+    String code = `while ($Typeof(x) z = foo())`;
     Lexer lexer;
     lexer::init(&lexer, code);
     PositionContext* ctx = lsp::new_PositionContext(mem, {});
@@ -368,7 +368,7 @@ fn void test_position_while_typeof()
     test::eq(ctx.local_sym[0].kind, SymbolKind.LOCAL_INFER);
     test::eq(ctx.local_sym[0].pos.line, 0u);
     test::eq(ctx.local_sym[0].scope_depth, 7u);
-    test::eq(ctx.local_sym[0].type.str, "$typeof(x)");
+    test::eq(ctx.local_sym[0].type.str, "$Typeof(x)");
 
 }
 

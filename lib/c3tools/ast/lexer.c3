@@ -2130,6 +2130,8 @@ fn TokenType token_from_identifier(String indentifier)
             return CONTINUE;
         case "def":
             return DEF;
+        case "alias":
+            return DEF;
         case "default":
             return DEFAULT;
         case "defer":

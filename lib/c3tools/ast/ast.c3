@@ -347,3 +347,10 @@ fn Ast parse(
     return self;
 }
 
+fn void Ast.free(&self)
+{
+    // parse() self-allocated this arena; release its pages before the struct.
+    self._allocator.free();
+    mem::free(self._allocator);
+}
+

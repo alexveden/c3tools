@@ -621,7 +621,7 @@ fn int add() {
     int[9] f = 2;
     List{int} x = 2;
     var $foo = 4;
-    $typeof(z) zoo = 4;
+    $Typeof(z) zoo = 4;
     $MyType ctvar = 2; 
     ret|urn a + b;
 }
@@ -661,7 +661,7 @@ fn int add() {
 
     test::eq(ctx.local_sym[4].symbol, "zoo");
     test::eq(ctx.local_sym[4].kind, SymbolKind.LOCAL_VAR);
-    test::eq(ctx.local_sym[4].type.str, "$typeof(z)");
+    test::eq(ctx.local_sym[4].type.str, "$Typeof(z)");
     test::eq(ctx.local_sym[4].pos.line, 7u);
 
     test::eq(ctx.local_sym[5].symbol, "ctvar");

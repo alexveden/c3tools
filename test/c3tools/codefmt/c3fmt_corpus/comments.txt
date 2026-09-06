@@ -93,7 +93,7 @@ bar, na   ,    varg...
 fn String[]! Foo.main(
     String[] args,
     int* foo,
-    List{float}   /* some */
+    List {float}  /* some */
     bar,
     na,
     varg...
@@ -115,7 +115,7 @@ bar, int a
 --------------------------------------------------------------------------------
 fn String[]! Foo.main(
     // coment
-    List{float} bar,
+    List {float}bar,
     int a
 )
 {

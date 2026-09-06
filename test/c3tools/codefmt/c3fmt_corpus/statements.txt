@@ -1247,13 +1247,13 @@ fn void main()
     int[<2>] a = { 23, 11 };
     int[<2>] b = { 2, 1 };
     int[<3>] a = { 11, 22, 33 };
-    List{int} l = List.new(doo, 1);
+    List { int }l = List.new(doo, 1);
     int[<4>] b = a.xxzx;  // b = { 11, 11, 33, 11 }
     int c = b.w;  // c = 11;
     char[<4>] color = { 0x11, 0x22, 0x33, 0xFF };
     char red = color.r;  // red = 0x11
     test_float(1.0, &f);
-    foo_test::test{int, double}(1.0, &g);
+    foo_test::test { int, double }(1.0, &g);
     int[<2>] c = { a[0] * b[0], a[1] * b[1] };
 }
 ================================================================================
@@ -1349,7 +1349,7 @@ module test::std::core::test @test @if(FOO || BAR);
 import std::core::test @public;
 import std::core::builtin;
 import std::io;
-module math_tests::complex{ElementType} @test;
+module math_tests::complex { ElementType }@test;
 ================================================================================
 const
 ================================================================================
@@ -1788,7 +1788,7 @@ TestContext state @local = {
     .foo = 1, 
     .sub_struct ={
         .another = {1, 2, 3},
-        .setup_fn = fn void! (int a, int b, $typeof(c) c) {
+        .setup_fn = fn void! (int a, int b, $Typeof(c) c) {
             io::printn("new test setup");
             // initialize something heavy (maybe a DB)
             state.n_runs = 777;
@@ -1811,7 +1811,7 @@ TestContext state @local = {
             2,
             3
         },
-        .setup_fn = fn void! (int a, int b, $typeof(c) c) {
+        .setup_fn = fn void! (int a, int b, $Typeof(c) c) {
             io::printn("new test setup");
             // initialize something heavy (maybe a DB)
             state.n_runs = 777;

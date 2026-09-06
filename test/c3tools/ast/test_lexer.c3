@@ -446,8 +446,8 @@ Some text
     // foreach(t: toks) t.print(new_line: true);
     // foreach(i, t: toks) io::printf("%d: %s", i, t);
 
-    // module IDENT[foo] ; EOF
-    test::eq(14, toks.len());
+        // module IDENT[foo] ; EOF
+    test::eq(15, toks.len());
     test::eq(toks[0].type, TokenType.DOCS_START);
     test::eq(toks[0].value, "<*\nSome text\n");
     test::eq(toks[0].row, 1u);
@@ -462,40 +462,43 @@ Some text
     test::eq(toks[2].value, "foo");
     test::eq(toks[2].offset, 21u);
 
-    test::eq(toks[3].type, TokenType.STRING);
-    test::eq(toks[3].value, `"asdlkj"`);
+    test::eq(toks[3].type, TokenType.COLON);
     test::eq(toks[3].offset, 25u);
 
-    test::eq(toks[4].type, TokenType.DOCS_EOL);
-    test::eq(toks[4].value, "\n");
-    test::eq(toks[4].offset, 33u);
+    test::eq(toks[4].type, TokenType.STRING);
+    test::eq(toks[4].value, `"asdlkj"`);
+    test::eq(toks[4].offset, 26u);
 
-    test::eq(toks[5].type, TokenType.AT_IDENT);
-    test::eq(toks[5].value, "@pure");
+    test::eq(toks[5].type, TokenType.DOCS_EOL);
+    test::eq(toks[5].value, "\n");
     test::eq(toks[5].offset, 34u);
 
-    test::eq(toks[6].type, TokenType.DOCS_EOL);
-    test::eq(toks[6].value, "\n");
-    test::eq(toks[6].offset, 39u);
+    test::eq(toks[6].type, TokenType.AT_IDENT);
+    test::eq(toks[6].value, "@pure");
+    test::eq(toks[6].offset, 35u);
 
-    test::eq(toks[7].type, TokenType.AT_IDENT);
-    test::eq(toks[7].value, "@require");
+    test::eq(toks[7].type, TokenType.DOCS_EOL);
+    test::eq(toks[7].value, "\n");
+    test::eq(toks[7].offset, 40u);
 
-    test::eq(toks[8].type, TokenType.IDENT);
-    test::eq(toks[8].value, "foo");
+    test::eq(toks[8].type, TokenType.AT_IDENT);
+    test::eq(toks[8].value, "@require");
 
-    test::eq(toks[9].type, TokenType.GREATER);
-    test::eq(toks[9].value, ">");
+    test::eq(toks[9].type, TokenType.IDENT);
+    test::eq(toks[9].value, "foo");
 
-    test::eq(toks[10].type, TokenType.INTEGER);
-    test::eq(toks[10].value, "0");
+    test::eq(toks[10].type, TokenType.GREATER);
+    test::eq(toks[10].value, ">");
 
-    test::eq(toks[11].type, TokenType.DOCS_EOL);
+    test::eq(toks[11].type, TokenType.INTEGER);
+    test::eq(toks[11].value, "0");
 
-    test::eq(toks[12].type, TokenType.DOCS_END);
-    test::eq(toks[12].value, "*>");
+    test::eq(toks[12].type, TokenType.DOCS_EOL);
 
-    test::eq(toks[13].type, TokenType.EOF);
+    test::eq(toks[13].type, TokenType.DOCS_END);
+    test::eq(toks[13].value, "*>");
+
+    test::eq(toks[14].type, TokenType.EOF);
 }
 
 fn void test_simple_docstring_inline()
@@ -728,7 +731,7 @@ fn void test_fn_decl_bang_is_close()
     // foreach(i, t: toks) io::printf("%d: %s", i, t);
     // foreach(i, t: toks) io::printf(",%s", t.type);
 
-    TokenType[] expected = { FN, TYPE_IDENT, BANG, IDENT, LPAREN, TYPE_IDENT, IDENT, RPAREN, EOF };
+    TokenType[] expected = { FN, TYPE_IDENT, QUESTION, IDENT, LPAREN, TYPE_IDENT, IDENT, RPAREN, EOF };
 
     // module IDENT[foo] ; EOF
     test::eq(expected.len, toks.len());
@@ -1164,8 +1167,8 @@ Some text
     // foreach(t: toks) t.print(new_line: true);
     // foreach(i, t: toks) io::printf("%d: %s", i, t);
 
-    // module IDENT[foo] ; EOF
-    test::eq(14, toks.len());
+        // module IDENT[foo] ; EOF
+    test::eq(15, toks.len());
     test::eq(toks[0].type, TokenType.DOCS_START);
     test::eq(toks[0].value, "<*\nSome text\n");
 
@@ -1175,36 +1178,38 @@ Some text
     test::eq(toks[2].type, TokenType.IDENT);
     test::eq(toks[2].value, "foo");
 
-    test::eq(toks[3].type, TokenType.STRING);
-    test::eq(toks[3].value, `"asdlkj"`);
+    test::eq(toks[3].type, TokenType.COLON);
 
-    test::eq(toks[4].type, TokenType.DOCS_EOL);
-    test::eq(toks[4].value, "\n");
+    test::eq(toks[4].type, TokenType.STRING);
+    test::eq(toks[4].value, `"asdlkj"`);
 
-    test::eq(toks[5].type, TokenType.AT_IDENT);
-    test::eq(toks[5].value, "@pure");
+    test::eq(toks[5].type, TokenType.DOCS_EOL);
+    test::eq(toks[5].value, "\n");
 
-    test::eq(toks[6].type, TokenType.DOCS_EOL);
-    test::eq(toks[6].value, "\n");
+    test::eq(toks[6].type, TokenType.AT_IDENT);
+    test::eq(toks[6].value, "@pure");
 
-    test::eq(toks[7].type, TokenType.AT_IDENT);
-    test::eq(toks[7].value, "@require");
+    test::eq(toks[7].type, TokenType.DOCS_EOL);
+    test::eq(toks[7].value, "\n");
 
-    test::eq(toks[8].type, TokenType.IDENT);
-    test::eq(toks[8].value, "foo");
+    test::eq(toks[8].type, TokenType.AT_IDENT);
+    test::eq(toks[8].value, "@require");
 
-    test::eq(toks[9].type, TokenType.GREATER);
-    test::eq(toks[9].value, ">");
+    test::eq(toks[9].type, TokenType.IDENT);
+    test::eq(toks[9].value, "foo");
 
-    test::eq(toks[10].type, TokenType.INTEGER);
-    test::eq(toks[10].value, "0");
+    test::eq(toks[10].type, TokenType.GREATER);
+    test::eq(toks[10].value, ">");
 
-    test::eq(toks[11].type, TokenType.DOCS_EOL);
+    test::eq(toks[11].type, TokenType.INTEGER);
+    test::eq(toks[11].value, "0");
 
-    test::eq(toks[12].type, TokenType.DOCS_END);
-    test::eq(toks[12].value, "*>");
+    test::eq(toks[12].type, TokenType.DOCS_EOL);
 
-    test::eq(toks[13].type, TokenType.EOF);
+    test::eq(toks[13].type, TokenType.DOCS_END);
+    test::eq(toks[13].value, "*>");
+
+    test::eq(toks[14].type, TokenType.EOF);
 }
 
 fn void test_simple_docstring_empty()

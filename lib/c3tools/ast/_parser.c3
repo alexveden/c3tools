@@ -526,8 +526,16 @@ fn bool Ast.parse_interface(&ast, AstNode* node, Token* t, NodeParserState* stat
         case SCOPE:  // regular function scope { ... }
             switch (t.type) {
                 case LBRACE:  // {
+                    if (state.sub_node && state.sub_node.type == FN) {
+                        // generic type args in an interface fn signature: List{int} bar()
+                        ast.parse_function(state.sub_node, &ast.lexer.token, &ast.state_stack[1]);
+                    }
                     break;
                 case RBRACE:  // ending brace
+                    if (state.sub_node && state.sub_node.type == FN) {
+                        ast.parse_function(state.sub_node, &ast.lexer.token, &ast.state_stack[1]);
+                        break;
+                    }
                     if (state.scope_depth == 0) nextcase STATE: state.transition(EOF);
                 case DOCS_START:
                     if (state.scope_depth == 2 && !state.sub_node) {
@@ -657,6 +665,7 @@ fn bool Ast.parse_structural(&ast, AstNode* node, Token* t, NodeParserState* sta
             switch (t.type) {
                 case RBRACE:  // ending brace
                     if (state.scope_depth == 0) nextcase STATE: state.transition(EOF);
+                    nextcase default;  // nested brace close (generic type args) stays in ftype
                 case INLINE:
                 case TYPE_IDENT:
                     AstTypeDefStructural* s = (AstTypeDefStructural*)state.sub_node;

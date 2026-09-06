@@ -39,5 +39,8 @@
     }
   },
   "cpu": "generic",
-  "opt": "O0"
+  "opt": "O0",
+  "exec": [
+    "c3c compile-run c3fmt_gentests.c3 ../lib/**"
+  ]
 }
