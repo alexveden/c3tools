@@ -13,7 +13,7 @@ struct Ast
     AstModule* modules;
     allocator::DynamicArenaAllocator* _allocator;
     Lexer lexer;
-    List(<NodeParserState>) state_stack;
+    List{NodeParserState} state_stack;
 }
 
 def NodeParser = fn bool (Ast* ast, AstNode* node, Token* t, NodeParserState* state);
@@ -314,7 +314,7 @@ fn Ast parse(
             }
 
             assert(self.state_stack.len() == 0);
-            self.state_stack.push(NodeParserState {});
+            self.state_stack.push((NodeParserState){});
         }
 
         if (node_fn(&self, node, &self.lexer.token, &self.state_stack[0])) {

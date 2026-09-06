@@ -133,7 +133,7 @@ macro void! CodeFmt.cache_statement_dump(
 *>
 macro void! CodeFmt.cache_statement_dump_struct_init(&self, bool is_multiline, TokenType wrap_rule) @private
 {
-    NodeParserState tmpstate = NodeParserState {};
+    NodeParserState tmpstate = {};
     TokenType brake_type = INVALID_TOKEN;
     self.@cache_statement_iter(; usz i, Token* t) {
         // if (self._print_lex) io::eprintf("%s ", t.type);
@@ -205,7 +205,7 @@ macro void! CodeFmt.cache_statement_dump_struct_init(&self, bool is_multiline, T
 *>
 macro void! CodeFmt.cache_statement_dump_generic(&self, bool is_multiline, TokenType wrap_rule) @private
 {
-    NodeParserState tmpstate = NodeParserState {};
+    NodeParserState tmpstate = {};
     TokenType brake_type = INVALID_TOKEN;
 
     // This filter is used for forcing raw writing (e.g. cast vs call ambiguity)

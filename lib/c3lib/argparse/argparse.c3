@@ -144,7 +144,7 @@ different types.
 Example of parsing array of numbers:
 ```c3
 
-List(<int>) numbers;
+List{int} numbers;
 numbers.new_init(); 
 defer numbers.free();
 
@@ -156,7 +156,7 @@ ArgParse agp = {
             .value = &numbers,
             .allow_many = true,
             .callback = fn void! (ArgOpt* opt, String value) {
-                List(<int>) * ctx = anycast(opt.value, List(<int>))!;
+                List{int} * ctx = anycast(opt.value, List{int})!;
                 int val = value.to_integer(int)!;
                 ctx.push(val);
             }
@@ -175,7 +175,7 @@ Special template option for --help/-h - prints usage
 *>
 macro help_opt(String help_prompt = "show this help message and exit")
 {
-    return ArgOpt {
+    return (ArgOpt) {
         ._arg_type = ArgType.HELP,
         .short_name = 'h',
         .long_name = "help",
@@ -189,7 +189,7 @@ Section separator in usage printout
 *>
 macro group_opt(String group_name)
 {
-    return ArgOpt {
+    return (ArgOpt) {
         ._arg_type = ArgType.GROUP,
         .help = group_name,
     };
@@ -207,7 +207,7 @@ Example:
 ```c3
 fn void test_argparse_next_all_together()
 {
-    List(<String>) args;
+    List{String} args;
     args.new_init(); 
     defer args.free();
 

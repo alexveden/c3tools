@@ -25,7 +25,7 @@ fn void! load_corpus(CodeGen* code, String path) @local
         if (!p.has_extension("txt")) return false;
 
         io::printfn("Parsing corpus: %s", p.str_view());
-        List(<CodeCorpus>)! corpus = codecorpus::new_parse(p.str_view());
+        List{CodeCorpus}! corpus = codecorpus::new_parse(p.str_view());
         defer (void)corpus.free();
 
         if (catch err = corpus) {
@@ -79,7 +79,7 @@ fn void! load_corpus(CodeGen* code, String path) @local
 
 fn int main(String[] args)
 {
-    CodeGen* code = CodeGen {}.new_init();
+    CodeGen* code = (CodeGen){}.new_init();
     defer code.free();
 
     code.@module("test::c3tools::c3fmt_corpus @test");

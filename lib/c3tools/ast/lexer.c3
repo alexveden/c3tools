@@ -118,7 +118,7 @@ fn void Token.print(&self, bool new_line = false, int padding = 0)
 *>
 fn void init(Lexer* lexer, String contents)
 {
-    *lexer = Lexer {};
+    *lexer = {};
     // Set the current file.
     // lexer.file_begin = lexer.file.contents;
     lexer.file_begin = contents;
@@ -175,12 +175,12 @@ fn bool Lexer.next_token(&self)
  @param allocator "optional allocator for resulting list"
  @return "list of all tokens in lexer string"
 *>
-fn List(<lexer::Token>) Lexer.new_parse_tokens(&self, Allocator allocator = allocator::heap())
+fn List{lexer::Token} Lexer.new_parse_tokens(&self, Allocator allocator = allocator::heap())
 {
     assert(self.file_begin, "not initialied");
     assert(self.file_begin == self.current, "already processed");
 
-    List(<Token>) result;
+    List{Token} result;
     result.new_init(allocator: allocator);
 
     while (self.next_token()) {
@@ -1239,7 +1239,7 @@ fn bool lexer_scan_token_inner(Lexer* lexer) @local
             return match(
                 lexer, '<'
             ) ? new_token(
-                lexer, LGENPAR, "(<"
+                lexer, LGENPAR, "{"
             ) : new_token(
                 lexer, LPAREN, "("
             );
@@ -1482,7 +1482,7 @@ enum TokenType : uint
     IMPLIES,  // =>
     LESS_EQ,  // <=
     LBRAPIPE,  // {|
-    LGENPAR,  // (<
+    LGENPAR,  // {
     LVEC,  // [<
     MINUS_ASSIGN,  // -=
     MINUSMINUS,  // --
@@ -1785,7 +1785,7 @@ fn String token_type_to_string(TokenType type)
         case LBRAPIPE:
             return "{|";
         case LGENPAR:
-            return "(<";
+            return "{";
         case LVEC:
             return "[<";
         case MINUS_ASSIGN:

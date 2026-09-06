@@ -224,7 +224,7 @@ macro bool CodeFmt._resolve_current_token(&self, NodeParserState* state, Token* 
             switch (prev_t) {
                 case RGENPAR:
                 case RVEC:
-                    // List(<Foo>){}.init(...)
+                    // List{Foo}{}.init(...)
                     break;
                 case COMMA:
                     pre_space = true;
@@ -702,7 +702,7 @@ fn bool CodeFmt._resolve__prev_is_binexp(&self) @private
     do {
         if (has_parens) {
             // simple cast (void*)
-            // generic cast (Foo(<void>)*) / array cast (char[8]*)
+            // generic cast (Foo{void}*) / array cast (char[8]*)
             if (has_type) {
                 if(has_typeof || !has_vars) is_cast = true;
                 break;
@@ -735,7 +735,7 @@ fn bool CodeFmt._resolve__prev_is_binexp(&self) @private
 *>
 fn usz CodeFmt._resolve__next_is_cast_and_dump(&self, usz current_idx) @private
 {
-    NodeParserState tmpstate = NodeParserState {};
+    NodeParserState tmpstate = {};
 
     bool is_cast = true;
     bool has_type = false;

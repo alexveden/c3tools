@@ -5,7 +5,7 @@ import std::collections::map;
 struct Lsp
 {
     LspProject proj;
-    HashMap(<String, Document>) documents;
+    HashMap{String, Document} documents;
 }
 
 fn void! Lsp.new_init(&self, String project_root, String stdlib_path)

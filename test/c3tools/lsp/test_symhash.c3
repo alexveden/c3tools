@@ -25,21 +25,22 @@ import c3tools::ast;
 import std::hash::fnv32a;
 import std::collections::list;
 import std::math::random;
+import std::sort;
 
 
 fn void test_symhash()
 {
 
     SymbolCache2 cache;
-    cache.init(allocator::heap(), 10)!!;
+    cache.init(allocator::heap(), 16)!!;
     SymbolItem2* items = cache.items;
     defer cache.free();
 
-    SymbolItem2* it = cache.add("foo");
+    SymbolItem2* it = cache.add("foo")!!;
     test::eq(((ZString)&it.name).str_view(), "foo");
     test::eq(((ZString)&items[0].name).str_view(), "foo");
 
-    it = cache.add("bar");
+    it = cache.add("bar")!!;
     test::eq(((ZString)&it.name).str_view(), "bar");
     test::eq(((ZString)&items[0].name).str_view(), "bar");
     test::eq(((ZString)&items[1].name).str_view(), "foo");
@@ -139,14 +140,14 @@ fn void test_symhash_find_iter()
 {
 
     SymbolCache2 cache;
-    cache.init(allocator::heap(), 10)!!;
+    cache.init(allocator::heap(), 16)!!;
     SymbolItem2* items = cache.items;
     defer cache.free();
 
-    SymbolItem2* it = cache.add("aaa");
-    it = cache.add("bar");
-    it = cache.add("bar");
-    it = cache.add("baz");
+    SymbolItem2* it = cache.add("aaa")!!;
+    it = cache.add("bar")!!;
+    it = cache.add("bar")!!;
+    it = cache.add("baz")!!;
 
     test::eq(cache.len(), 4);
 
@@ -169,24 +170,24 @@ fn void test_add_sorting()
 {
 
     SymbolCache2 cache;
-    cache.init(allocator::heap(), 10)!!;
+    cache.init(allocator::heap(), 16)!!;
     SymbolItem2* items = cache.items;
     defer cache.free();
 
-    cache.add("std::io::path");
-    cache.add("std::io");
-    cache.add("std");
-    cache.add("std::io");
-    cache.add("std::io::sys");
-    cache.add("std::sys");
-    cache.add("foo");
-    cache.add("aaa");
-    cache.add("std::io::path::foo");
-    cache.add("std::io::pathfoo");
+    cache.add("std::io::path")!!;
+    cache.add("std::io")!!;
+    cache.add("std")!!;
+    cache.add("std::io")!!;
+    cache.add("std::io::sys")!!;
+    cache.add("std::sys")!!;
+    cache.add("foo")!!;
+    cache.add("aaa")!!;
+    cache.add("std::io::path::foo")!!;
+    cache.add("std::io::pathfoo")!!;
 
     test::eq(cache.len(), 10);
 
-    List(<String>) names;
+    List{String} names;
     names.new_init();
     defer names.free();
 
@@ -206,4 +207,39 @@ fn void test_add_sorting()
     test::eq(names[8], "std::io::sys");
     test::eq(names[9], "std::sys");
 
+}
+
+fn void test_grow()
+{
+
+    SymbolCache2 cache;
+    cache.init(allocator::heap(), 16)!!;
+    defer cache.free();
+
+
+    DString symbol;
+    defer symbol.free();
+    for (int i = 100; i >= 0; i--){
+        symbol.clear();
+        symbol.appendf("%s", i*100);
+
+        cache.add(symbol.str_view())!!;
+    }
+
+
+    List{String} names;
+    names.new_init();
+    defer names.free();
+
+    for(uint i = 0; i < cache.len(); i++){
+        names.push(cache.items[i].str_view());
+    }
+    quicksort(names, &cmp_str);
+
+    test::eq(cache.len(), names.len());
+    test::eq(cache.items_capacity, 115);
+
+    for (int i = 100; i >= 0; i--){
+        test::eq(names[i], cache.items[i].str_view());
+    }
 }

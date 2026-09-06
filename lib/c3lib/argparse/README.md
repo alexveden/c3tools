@@ -119,7 +119,7 @@ fn void test_custom_type_callback_unknown_type()
 fn void test_argparse_next_switch()
 {
 
-    List(<String>) args;
+    List{String} args;
     args.new_init(); 
     defer args.free();
 

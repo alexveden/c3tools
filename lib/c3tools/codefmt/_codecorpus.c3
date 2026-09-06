@@ -75,12 +75,12 @@ fn bool check_casename(String case_name)
     return true;
 }
 
-fn List(<CodeCorpus>)! new_parse(String file_name)
+fn List{CodeCorpus}! new_parse(String file_name)
 {
     String contents = (String)file::load_new(file_name)!;
-    List(<CodeCorpus>) result;
+    List{CodeCorpus} result;
 
-    HashMap(<String, int>)* unique_names = HashMap(<String, int>){}.new_init();
+    HashMap{String, int}* unique_names = (HashMap{String, int}){}.new_init();
     defer unique_names.free();
 
     result.new_init();
@@ -133,7 +133,7 @@ fn List(<CodeCorpus>)! new_parse(String file_name)
                 }
 
                 result.push(current);
-                current = CodeCorpus { .file_name = file_name, .line = i + 1 };
+                current = { .file_name = file_name, .line = i + 1 };
             }
 
             current.phase++;

@@ -83,7 +83,7 @@ fn void! Document.save(&self, String full_sourse)
 
 }
 
-fn void! Document.change(&self, List(<DocChange>) changes)
+fn void! Document.change(&self, List{DocChange} changes)
 {
     // update document scope structure
 

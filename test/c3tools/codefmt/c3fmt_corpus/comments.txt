@@ -85,7 +85,7 @@ comments_inside_func_args
 
 fn String[]! 
 Foo.main(
-String[] args, int* foo, List(<float>) /* some */     
+String[] args, int* foo, List{float} /* some */     
 bar, na   ,    varg...
 ) { return   0   ;}
 
@@ -93,7 +93,7 @@ bar, na   ,    varg...
 fn String[]! Foo.main(
     String[] args,
     int* foo,
-    List(<float>)   /* some */
+    List{float}   /* some */
     bar,
     na,
     varg...
@@ -108,14 +108,14 @@ comments_single_line_forces_multiline
 fn String[]! 
 Foo.main(
 // coment
-List(<float>)
+List{float}
 bar, int a
 ) { return   0   ;}
 
 --------------------------------------------------------------------------------
 fn String[]! Foo.main(
     // coment
-    List(<float>) bar,
+    List{float} bar,
     int a
 )
 {

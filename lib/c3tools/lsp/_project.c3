@@ -18,7 +18,7 @@ struct LspProject
     allocator::DynamicArenaAllocator _allocator;
 }
 
-fn LspProject LspProject.new_init(String proj_path, String stdlib_path) @operator(construct)
+fn void LspProject.new_init(&self, String proj_path, String stdlib_path)
 {
     LspProject self = {
         .proj_path = proj_path,
@@ -141,7 +141,10 @@ fn void! LspProject.load_path(&self, String path) @local
 {
     assert(path);
 
-    path::Path p = path::temp_new(path)!;
+    // io::printfn("path: %s", path);
+    path::Path p = path::new(path)!;
+    defer p.free();
+
     if (!path::exists(p)) {
         return IoError.FILE_NOT_FOUND?;
     }

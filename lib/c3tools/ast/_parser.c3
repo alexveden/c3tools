@@ -23,7 +23,7 @@ macro NodeParserState.check_scope(&self, TokenType t)
         case LBRACKET:  // [
         case LPAREN:  // (
         case LBRAPIPE:  // {|
-        case LGENPAR:  // (<
+        case LGENPAR:  // {
         case LVEC:  // [<
         case DOCS_START:  // <*
             if (self.scope_depth >= self.scope_stack.len) return;
@@ -532,7 +532,7 @@ fn bool Ast.parse_interface(&ast, AstNode* node, Token* t, NodeParserState* stat
                 case DOCS_START:
                     if (state.scope_depth == 2 && !state.sub_node) {
                         ast.@allc_add(AstDoc, &state.sub_node, &ast.lexer.token);
-                        ast.state_stack.push(NodeParserState {});
+                        ast.state_stack.push((NodeParserState){});
                         assert(state.sub_node.type == TokenType.DOCS_START);
                         ast.parse_docstring(state.sub_node, &ast.lexer.token, &ast.state_stack[1]);
                         assert(ast.state_stack.len() == 2);
@@ -549,7 +549,7 @@ fn bool Ast.parse_interface(&ast, AstNode* node, Token* t, NodeParserState* stat
                         f.docs = (AstDoc*)state.sub_node;
 
                         if (ast.state_stack.len() > 1) ast.state_stack.remove_last()!!;
-                        ast.state_stack.push(NodeParserState {});
+                        ast.state_stack.push((NodeParserState) {});
 
                         state.sub_node = f;
                         assert(state.sub_node.type == TokenType.FN);
@@ -673,7 +673,7 @@ fn bool Ast.parse_structural(&ast, AstNode* node, Token* t, NodeParserState* sta
                         s.value = "";
                         state.sub_node = s;
                     } else {
-                        // Adding to existing type field (e.g. generic List(<MyType>) )
+                        // Adding to existing type field (e.g. generic List{MyType} )
                         ast.@allc_add(AstNode, &s.ftype, t);
                     }
                 case IDENT:
@@ -720,7 +720,7 @@ fn bool Ast.parse_structural(&ast, AstNode* node, Token* t, NodeParserState* sta
                             &ast.lexer.token
                         );
                         s.docs = (AstDoc*)state.sub_node;
-                        ast.state_stack.push(NodeParserState {});
+                        ast.state_stack.push((NodeParserState){});
                         state.sub_node = s;
                     }
                     nextcase default;  // initialize processing substructure

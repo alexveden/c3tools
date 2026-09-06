@@ -14,11 +14,11 @@ struct PositionContext
 
     // There are could be multiple modules in a file, therefore we find one near cursor context
     DocumentLocalImport mod;  // module my_mod::name;
-    List(<DocumentLocalImport>) imports;  // all imports of a module
-    List(<DocumentLocalSymbol>) local_sym;  // local variables in the scope
+    List{DocumentLocalImport} imports;  // all imports of a module
+    List{DocumentLocalSymbol} local_sym;  // local variables in the scope
 
     // Statement tokens around cursor ( typically from last '{' or ';' )
-    List(<Token>) tokens;
+    List{Token} tokens;
 }
 
 struct DocumentLocalImport

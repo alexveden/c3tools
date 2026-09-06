@@ -1,7 +1,6 @@
 .PHONY: test test-all clean all
 
 all:
-	c3c --trust=full build c3ast
 	c3c --trust=full build c3fzf
 
 test-all:

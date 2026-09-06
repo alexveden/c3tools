@@ -619,7 +619,7 @@ module test::c3tools::lsp_test_mod1;
 fn int add() {
     int z = 2;
     int[9] f = 2;
-    List(<int>) x = 2;
+    List{int} x = 2;
     var $foo = 4;
     $typeof(z) zoo = 4;
     $MyType ctvar = 2; 
@@ -651,7 +651,7 @@ fn int add() {
 
     test::eq(ctx.local_sym[2].symbol, "x");
     test::eq(ctx.local_sym[2].kind, SymbolKind.LOCAL_VAR);
-    test::eq(ctx.local_sym[2].type.str, "List(<int>)");
+    test::eq(ctx.local_sym[2].type.str, "List{int}");
     test::eq(ctx.local_sym[2].pos.line, 5);
 
     test::eq(ctx.local_sym[3].symbol, "$foo");

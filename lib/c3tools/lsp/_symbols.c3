@@ -94,7 +94,7 @@ macro uint SymbolCache.len(&self) => self.items_len;
 macro SymbolItem* SymbolCache.first(&self, name_or_hash)
 {
     Fnv32a hash;
-    $switch ($typeof(name_or_hash))
+    $switch $typeof(name_or_hash):
         $case String:
             hash.init();
             hash.update(name_or_hash);
@@ -216,7 +216,7 @@ fn SymbolCache* SymbolCache.grow(&self, uint new_capacity)
 
     // Force clean memory region which was previously allocated by names, and now it's for items
     for (usz i = old_items_capacity; i < self.items_capacity; i++) {
-        items[i] = SymbolItem {};
+        items[i] = {};
     }
 
     // Restoring sentinel data for after growing
@@ -241,8 +241,8 @@ struct SymbolItemIterator
     uint next_idx;
 }
 
-macro SymbolNameIterator SymbolCache.iter_names(&self) => SymbolNameIterator { .cache = self };
-macro SymbolItemIterator SymbolCache.iter_items(&self) => SymbolItemIterator { .cache = self };
+macro SymbolNameIterator SymbolCache.iter_names(&self) => { .cache = self };
+macro SymbolItemIterator SymbolCache.iter_items(&self) => { .cache = self };
 
 macro usz SymbolNameIterator.len(self) @operator(len) => self.cache.names_cnt;
 macro usz SymbolItemIterator.len(self) @operator(len) => self.cache.items_len;
@@ -346,7 +346,7 @@ macro SymbolItem* SymbolCache._insert_item(&self, Fnv32a hash, uint insert_at) @
     for (int i = self.items_len - 1; i > insert_at; i--) {
         items[i] = items[i - 1];
     }
-    items[insert_at] = SymbolItem { .hash = hash };
+    items[insert_at] = { .hash = hash };
     return &items[insert_at];
 }
 

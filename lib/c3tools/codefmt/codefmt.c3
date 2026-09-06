@@ -11,8 +11,8 @@ struct CodeFmt
 {
     Lexer _lexer;
     DString buf;
-    List(<CodeFmtState>) state_stack;
-    List(<Token>) __token_cache;
+    List{CodeFmtState} state_stack;
+    List{Token} __token_cache;
     char indent_type;
     usz max_line_width;
     usz _indent_level;
@@ -41,7 +41,7 @@ struct CodeFmtState @private
 }
 
 <* Simple white space synthetic token *>
-const Token TOKEN_SPACE @private = Token { .type = SPACE, .value = " " };
+const Token TOKEN_SPACE @private = { .type = SPACE, .value = " " };
 
 /*
 *                  CODE FORMATTER OBJECT

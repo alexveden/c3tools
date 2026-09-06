@@ -32,21 +32,27 @@ $assert(SymbolItem2.alignof == 64);
 
 struct SymbolCache2 @align(64)
 {
+    SymbolItem2* items;
     uint items_len;
     uint items_capacity;
+    float grow_factor;
     Allocator alloc;
-    SymbolItem2* items;
 }
 
 // cacheline aligned
 $assert(SymbolCache2.sizeof == 64);
 $assert(SymbolCache2.alignof == 64);
 
-fn void! SymbolCache2.init(&self, Allocator alloc, uint capacity)
+<*
+@require capacity >= 16
+@require grow_factor > 0.05 && grow_factor <= 1.0
+*>
+fn void! SymbolCache2.init(&self, Allocator alloc, uint capacity, float grow_factor = 0.2)
 {
     *self = {
         .items_capacity = capacity,
         .alloc = alloc,
+        .grow_factor = grow_factor,
         .items = alloc.acquire(SymbolItem2.sizeof * capacity,ZERO,SymbolItem2.alignof)!,
     };
 }
@@ -78,17 +84,33 @@ macro uint copy_name(char[32]* buf, String name) @local
     return len;
 }
 
-fn SymbolItem2* SymbolCache2.add(&self, String name)
+fn SymbolItem2*! SymbolCache2.add(&self, String name)
 {
     char[32] buf @align(64);
     uint name_len = copy_name(&buf, name);
 
-    assert(self.items_len < self.items_capacity, "overflow, you must grow SymbolCache");
+    if (self.items_len+1 == self.items_capacity) {
+        self.grow(max(16, (uint)(self.items_capacity * self.grow_factor)))!;
+    }
 
     SymbolItem2* items = self.items;
 
     uint pos = self._find_insert_position(&buf);
     return self._insert_item(&buf, name_len, pos);
+}
+
+fn void! SymbolCache2.grow(&self, uint nitems)
+{
+    assert(nitems > 0 && nitems <= 100000);
+
+    usz new_size = (usz)self.items_capacity + (usz)nitems;
+    self.items = self.alloc.resize(self.items, new_size * SymbolItem2.sizeof, SymbolItem2.alignof)!;
+
+    // nullify new memory chunk
+    for(usz i = self.items_capacity; i < new_size; i++) {
+        self.items[i] = {};
+    }
+    self.items_capacity = (uint)new_size;
 }
 
 macro SymbolItem2* SymbolCache2._insert_item(&self, char[32]* name, uint name_len, uint insert_at) @private

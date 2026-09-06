@@ -221,7 +221,7 @@ fn void test_node() {
 fn void test_func_generic_ret_type()
 {
     String code = `module test::std::c3lang::ast;
-fn List(<int>) test_node() {
+fn List{int} test_node() {
     return 1;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
@@ -239,7 +239,7 @@ fn List(<int>) test_node() {
 
     test::eq(func.type, TokenType.FN);
     test::eq(ast.@node_join(func.name, contents), "test_node");
-    test::eq(ast.@node_join(func.ftype, contents), "List,(<,int,>)");
+    test::eq(ast.@node_join(func.ftype, contents), "List,{,int,}");
     test::eq(func.params, null);
 
     io::printf("\n\n``%s``", code[func.istart .. math::min((isz)func.iend, (isz)(code.len - 1))]);
@@ -311,7 +311,7 @@ fn MyType* test_node() {
 fn void test_func_params()
 {
     String code = `module test::std::c3lang::ast;
-fn void test_node(int a, List(<int>) b) @test @inline @if(env::LIBC) {
+fn void test_node(int a, List{int} b) @test @inline @if(env::LIBC) {
     return 1;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
@@ -343,7 +343,7 @@ fn void test_node(int a, List(<int>) b) @test @inline @if(env::LIBC) {
     param = (AstCallableParam*)ast.@node_at(func.params, 1);
     test::eq(param.type, TokenType.VAR);
     test::eq(param.value, "b");
-    test::eq(ast.@node_join(param.param_type, contents), "List,(<,int,>)");
+    test::eq(ast.@node_join(param.param_type, contents), "List,{,int,}");
 
     test::ne(func.attributes, null);
     test::eq(ast.@node_len(func.attributes), 3);
@@ -685,7 +685,7 @@ macro MyFoo.@test_macro(self) {
 fn void test_macro_type_with_ret_type()
 {
     String code = `module test::std::c3lang::ast;
-macro MyType(<$it>) MyFoo.@test_macro(self) {
+macro MyType{$it} MyFoo.@test_macro(self) {
     return 1;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
@@ -702,7 +702,7 @@ macro MyType(<$it>) MyFoo.@test_macro(self) {
     test::ne(func, null);
 
     test::eq(func.type, TokenType.MACRO);
-    test::eq(ast.@node_join(func.ftype, contents), "MyType,(<,$it,>)");
+    test::eq(ast.@node_join(func.ftype, contents), "MyType,{,$it,}");
     test::eq(ast.@node_join(func.name, contents), "MyFoo,@test_macro");
 
     test::eq(ast.@node_len(func.params), 1);
@@ -1141,7 +1141,7 @@ fn void test_interface_type()
     String code = `module test::std::c3lang::ast;
 interface NodeI @local {
     fn bool foo(Ast* ast, AstNode* node, Token* t) @local;
-    fn List(<int>) bar() @local;
+    fn List{int} bar() @local;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp_new(code);
@@ -1194,7 +1194,7 @@ interface NodeI @local {
     test::ne(func, null);
 
     test::eq(func.type, TokenType.FN);
-    test::eq(ast.@node_join(func.ftype, contents), `List,(<,int,>)`);
+    test::eq(ast.@node_join(func.ftype, contents), `List,{,int,}`);
     test::eq(ast.@node_join(func.name, contents), "bar");
     test::eq(ast.@node_join(func.attributes, contents), "@local");
 
@@ -1218,7 +1218,7 @@ interface NodeI @local {
     *>
     fn bool foo(Ast* ast, AstNode* node, Token* t) @local;
     <* another doc string *>
-    fn List(<int>) bar() @local;
+    fn List{int} bar() @local;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp_new(code);
@@ -1271,7 +1271,7 @@ interface NodeI @local {
     test::ne(func, null);
 
     test::eq(func.type, TokenType.FN);
-    test::eq(ast.@node_join(func.ftype, contents), `List,(<,int,>)`);
+    test::eq(ast.@node_join(func.ftype, contents), `List,{,int,}`);
     test::eq(ast.@node_join(func.name, contents), "bar");
     test::eq(ast.@node_join(func.attributes, contents), "@local");
     test::eq(ast.@node_join(func.docs, contents), "<* another doc string ");
@@ -1351,7 +1351,7 @@ struct MyStruct @local {
     <* some stuff *>
     int a;
     <* another doc *>
-    List(<MyType>) b;
+    List{MyType} b;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp_new(code);
@@ -1388,7 +1388,7 @@ struct MyStruct @local {
     test::ne(member, null);
     test::eq(member.type, TokenType.TYPE_IDENT);
     test::eq(member.value, "b");
-    test::eq(ast.@node_join(member.ftype, contents), "List,(<,MyType,>)");
+    test::eq(ast.@node_join(member.ftype, contents), "List,{,MyType,}");
     test::eq(ast.@node_join(member.attributes, contents), "");
     test::eq(ast.@node_join(member.docs, contents), "<* another doc ");
 
@@ -1710,7 +1710,7 @@ fn void test_struct_inline()
     String code = `module test::std::c3lang::ast;
 struct MyStruct @local {
     <*inline doc*>
-    inline List(<int>) base @test;
+    inline List{int} base @test;
     int b @test;
 }
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
@@ -1741,7 +1741,7 @@ struct MyStruct @local {
     test::ne(member, null);
     test::eq(member.type, TokenType.INLINE);
     test::eq(member.value, "base");
-    test::eq(ast.@node_join(member.ftype, contents), `List,(<,int,>)`);
+    test::eq(ast.@node_join(member.ftype, contents), `List,{,int,}`);
 
     test::eq(ast.@node_join(member.attributes, contents), "@test");
     test::eq(ast.@node_join(member.docs, contents), `<*inline doc`);
@@ -2103,7 +2103,7 @@ fn void test_def_inline_list()
 {
     String code = `module test::std::c3lang::ast;
 <*def doc*>
-def IntList32 @test @foo = inline List(<int>);
+def IntList32 @test @foo = inline List{int};
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp_new(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
@@ -2123,7 +2123,7 @@ def IntList32 @test @foo = inline List(<int>);
     test::eq(ast.@node_join(struct_type.attributes, contents), "@test,@foo");
     test::eq(ast.@node_join(struct_type.docs, contents), "<*def doc");
     // NOTE: inline expected to be excluded from type fields
-    test::eq(ast.@node_join(struct_type.ftype, contents), "List,(<,int,>)");
+    test::eq(ast.@node_join(struct_type.ftype, contents), "List,{,int,}");
 
     io::printf(
         "\n\n``%s``",
@@ -2542,7 +2542,7 @@ fn void test_module_variable_generic()
 {
     String code = `module test::std::c3lang::ast;
 <*def doc*>
-List(<MyType>) global_int @local @bar("foo");
+List{MyType} global_int @local @bar("foo");
 //`;  // NOTE: // - is sanity guard comment, don't delete it!
     DString contents = dstring::temp_new(code);
     Ast ast = ast::parse(contents.str_view(), "foo.c3", print_lex: true);
@@ -2562,7 +2562,7 @@ List(<MyType>) global_int @local @bar("foo");
 
     test::eq(ast.@node_join(var_type.attributes, contents), `@local,@bar("foo")`);
     test::eq(ast.@node_join(var_type.docs, contents), "<*def doc");
-    test::eq(ast.@node_join(var_type.ftype, contents), "List,(<,MyType,>)");
+    test::eq(ast.@node_join(var_type.ftype, contents), "List,{,MyType,}");
 
     io::printf(
         "\n\n``%s``",

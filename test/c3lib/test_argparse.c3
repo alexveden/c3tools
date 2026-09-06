@@ -1089,7 +1089,7 @@ fn void test_short_arguments()
 fn void test_custom_type_callback_int_array()
 {
 
-    List(<int>) numbers;
+    List{int} numbers;
     numbers.new_init(); 
     defer numbers.free();
 
@@ -1102,7 +1102,7 @@ fn void test_custom_type_callback_int_array()
                 .allow_many = true,
                 .callback = fn void! (ArgOpt* opt, String value) {
                     io::printfn("value: %s", value);
-                    List(<int>) * ctx = anycast(opt.value, List(<int>))!;
+                    List{int} * ctx = anycast(opt.value, List(<int>))!;
                     int val = value.to_integer(int)!;
                     ctx.push(val);
                 }
@@ -1127,7 +1127,7 @@ fn void test_custom_type_callback_int_array()
 fn void test_custom_type_callback_without_allowing_many()
 {
 
-    List(<int>) numbers;
+    List{int} numbers;
     numbers.new_init(); 
     defer numbers.free();
 
@@ -1139,7 +1139,7 @@ fn void test_custom_type_callback_without_allowing_many()
                 .value = &numbers,
                 .callback = fn void! (ArgOpt* opt, String value) {
                     io::printfn("value: %s", value);
-                    List(<int>) * ctx = anycast(opt.value, List(<int>))!;
+                    List{int} * ctx = anycast(opt.value, List(<int>))!;
                     int val = value.to_integer(int)!;
                     ctx.push(val);
                 }
@@ -1157,7 +1157,7 @@ fn void test_custom_type_callback_without_allowing_many()
 fn void test_argparse_next_no_args()
 {
 
-    List(<String>) args;
+    List{String} args;
     args.new_init(); 
     defer args.free();
 
@@ -1177,7 +1177,7 @@ fn void test_argparse_next_no_args()
 fn void test_argparse_next_short_arg()
 {
 
-    List(<String>) args;
+    List{String} args;
     args.new_init(); 
     defer args.free();
 
@@ -1198,7 +1198,7 @@ fn void test_argparse_next_short_arg()
 fn void test_argparse_next_short_and_long_arg()
 {
 
-    List(<String>) args;
+    List{String} args;
     args.new_init(); 
     defer args.free();
 
@@ -1221,7 +1221,7 @@ fn void test_argparse_next_short_and_long_arg()
 fn void test_argparse_next_short_and_long_arg_eq()
 {
 
-    List(<String>) args;
+    List{String} args;
     args.new_init(); 
     defer args.free();
 
@@ -1260,7 +1260,7 @@ fn void test_argparse_next__empty_eq()
 fn void test_argparse_next_all_together()
 {
 
-    List(<String>) args;
+    List{String} args;
     args.new_init(); 
     defer args.free();
 
@@ -1288,7 +1288,7 @@ fn void test_argparse_next_all_together()
 fn void test_argparse_next_usage()
 {
 
-    List(<String>) args;
+    List{String} args;
     args.new_init(); 
     defer args.free();
 
@@ -1321,7 +1321,7 @@ fn void test_argparse_next_usage()
 fn void test_argparse_next_switch()
 {
 
-    List(<String>) args;
+    List{String} args;
     args.new_init(); 
     defer args.free();
 
