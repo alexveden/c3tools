@@ -18,11 +18,7 @@ struct FzfSettings
     int verbosity;
 }
 
-fault FzfFault
-{
-    MODULE_NOT_FOUND,
-    BAD_ARGUMENT,
-}
+faultdef MODULE_NOT_FOUND, BAD_ARGUMENT;
 
 struct ModuleDecl
 {
@@ -85,27 +81,24 @@ fn void? find(FzfSettings* settings) @local
 {
     if (settings.preview && settings.module_filter == ".") {
         io::printfn("You must pass full module name in a module filter argument, got .");
-        return FzfFault.BAD_ARGUMENT~;
+        return BAD_ARGUMENT~;
     }
     if (!settings.project_path) {
         io::printfn("project_path is not set");
-        return FzfFault.BAD_ARGUMENT~;
+        return BAD_ARGUMENT~;
     }
 
-    Path proj_abs = path::temp_new(settings.project_path).new_absolute()!;
-    settings.project_path = proj_abs.str_view();
-    defer proj_abs.free();
-    
-    Path! std_abs = path::temp_new(settings.stdlib_path).new_absolute();
-    defer {
-        if(try std_abs) std_abs.free();
+    path::Path proj_abs = path::tnew(settings.project_path).absolute(mem)!;
+    settings.project_path = (String)proj_abs;
+    defer proj_abs.free(mem);
+
+    if (settings.stdlib_path) {
+        path::Path std_abs = path::tnew(settings.stdlib_path).absolute(mem)!;
+        settings.stdlib_path = (String)std_abs;
+        std_abs.free(mem);
     }
-    
-    if (try std_abs){
-        settings.stdlib_path = std_abs.str_view();
-    }
-    
-    LspProject proj = LspProject.new_init(settings.project_path, settings.stdlib_path);
+
+    LspProject proj = project::new_LspProject(settings.project_path, settings.stdlib_path);
     defer proj.free();
 
     if (catch err = proj.load()) {
@@ -120,9 +113,10 @@ fn void? find(FzfSettings* settings) @local
     }
 
     List{ModuleDecl} declarations;
-    declarations.temp_init(proj.modules.items_len);
+    declarations.init(mem, (sz)proj.modules.items_len);
+    defer declarations.free();
 
-    foreach (&sym : proj.modules.iter_items()) {
+    foreach (sym : proj.modules.iter_items()) {
         AstModule* m = sym.ptr.mod;
 
         if (settings.module_filter != ".") {
@@ -134,7 +128,7 @@ fn void? find(FzfSettings* settings) @local
         }
 
         if (settings.type_filter == ".") {
-            declarations.push(ModuleDecl {.mod = m, .decl = null});
+            declarations.push((ModuleDecl){ .mod = m, .decl = null });
         }
 
         for LOOP: (AstTypeDef* decl = m.decls; decl != null; decl = (AstTypeDef*)decl.next) {
@@ -147,18 +141,18 @@ fn void? find(FzfSettings* settings) @local
                 if (attr.value.starts_with("@test")) continue LOOP;
             }
 
-            declarations.push(ModuleDecl {.mod = m, .decl = decl});
+            declarations.push((ModuleDecl){ .mod = m, .decl = decl });
         }
-
     }
-    if (!declarations.len()) {
+
+    if (declarations.size == 0) {
         io::printfn(
             "No declarations found with name: %s: %s", settings.module_filter, settings.type_filter
         );
-        return FzfFault.MODULE_NOT_FOUND~;
+        return MODULE_NOT_FOUND~;
     }
 
-    sort::quicksort(declarations, &cmp_decl);
+    sort::quicksort(declarations.entries[:declarations.size], &cmp_decl);
     if (settings.preview) {
         return print_preview(
             settings, &proj, declarations, is_full_preview: settings.type_filter != ""
@@ -178,12 +172,12 @@ fn void? find(FzfSettings* settings) @local
 // Sort the tests by their name in ascending order.
 fn int cmp_str(String a, String b)
 {
-    usz an = a.len;
-    usz bn = b.len;
+    sz an = a.len;
+    sz bn = b.len;
     if (an > bn) @swap(a, b);
     foreach (i, ac : a) {
         char bc = b[i];
-        if (ac != bc) return an > bn ? bc - ac : ac - bc;
+        if (ac != bc) return (int)(an > bn ? bc - ac : ac - bc);
     }
     return (int)(an - bn);
 }
@@ -191,7 +185,7 @@ fn int cmp_str(String a, String b)
 fn void? print_modules_list(FzfSettings* settings, LspProject* proj) @local
 {
     List{String} modules;
-    modules.new_init(proj.modules.len());
+    modules.init(mem, (sz)proj.modules.len());
     defer modules.free();
 
     foreach (mod : proj.modules.iter_names()) {
@@ -201,20 +195,19 @@ fn void? print_modules_list(FzfSettings* settings, LspProject* proj) @local
 
         modules.push(mod);
     }
-    if (!modules.len()) {
+    if (modules.size == 0) {
         io::printfn("No modules found with name: %s", settings.module_filter);
-        return FzfFault.MODULE_NOT_FOUND~;
+        return MODULE_NOT_FOUND~;
     }
 
-    sort::quicksort(modules, &cmp_str);
+    sort::quicksort(modules.entries[:modules.size], &cmp_str);
 
-    foreach (i, m : modules) {
-        io::printf("%s", m);
-        io::print("\n");
+    foreach (m : modules) {
+        io::printf("%s\n", m);
     }
 }
 
-macro print_nodes(format, ast_nodes, String sep = "")
+macro void print_nodes(String format, AstNode* ast_nodes, String sep = "")
 {
     for (AstNode* node = ast_nodes; node != null; node = node.next) {
         io::printf(format, node.value);
@@ -272,34 +265,32 @@ fn void print_decl_enum(AstTypeDefEnumerable* d, bool is_full_preview)
 
 fn void print_decl_struct(AstTypeDefStructural* d, bool is_full_preview, uint indent = 0)
 {
-
     if (is_full_preview && indent == 0) {
         io::print("\n");
         print_docs(d.docs);
     }
 
-    DString idt = dstring::temp_new();
+    DString idt = dstring::temp();
     for (uint i = 0; i < indent; i++) {
         idt.append(" ");
     }
-    io::printf("%s%s %s ", idt, lexer::token_type_to_string(d.type), d.value);
+    io::printf("%s%s %s ", idt.str_view(), lexer::token_type_to_string(d.type), d.value);
 
     if (is_full_preview) {
         print_nodes("%s ", d.attributes, sep: " ");
         io::printfn("{");
         for (AstTypeDef* node = d.members; node != null; node = (AstTypeDef*)node.next) {
-            switch (node.type) {
-                case STRUCT:
-                case BITSTRUCT:
-                case UNION:
-                    print_decl_struct((AstTypeDefStructural*)node, true, indent + 4);
-                default:
-                    io::printf("%s    ", idt);
-                    print_nodes("%s", node.ftype);
-                    io::printf(" %s;\n", node.value);
+            if (node.type == TokenType.STRUCT ||
+                node.type == TokenType.BITSTRUCT ||
+                node.type == TokenType.UNION) {
+                print_decl_struct((AstTypeDefStructural*)node, true, indent + 4);
+            } else {
+                io::printf("%s    ", idt.str_view());
+                print_nodes("%s", node.ftype);
+                io::printf(" %s;\n", node.value);
             }
         }
-        io::printfn("%s}", idt);
+        io::printfn("%s}", idt.str_view());
     } else {
         io::printfn("{ ... }");
     }
@@ -314,7 +305,7 @@ fn void print_docs(AstDoc* docs)
         io::printf("\n%s ", node.value);
 
         for (AstNode* contr = node.items; contr != null; contr = contr.next) {
-            if (contr.type == STRING || contr.type == RAW_STRING) io::print(" ");
+            if (contr.type == TokenType.STRING || contr.type == TokenType.RAW_STRING) io::print(" ");
             io::printf("%s", contr.value);
         }
     }
@@ -329,16 +320,16 @@ fn void print_decl_callable(AstCallable* d, bool is_full_preview)
         io::printf("\n");
         print_docs(d.docs);
     }
-    switch (d.type) {
-        case FN:
-            io::printf("fn    ");
-        case MACRO:
-            io::printf("macro ");
-        default:
-            unreachable();
-    }
-    if (is_full_preview && d.ftype) {
 
+    if (d.type == TokenType.FN) {
+        io::printf("fn    ");
+    } else if (d.type == TokenType.MACRO) {
+        io::printf("macro ");
+    } else {
+        unreachable();
+    }
+
+    if (is_full_preview && d.ftype) {
         print_nodes("%s", d.ftype);
         if (d.ftype.value) io::printf(" ");
     }
@@ -370,8 +361,7 @@ fn void print_decl_callable(AstCallable* d, bool is_full_preview)
     }
     io::printf(")");
 
-    if (is_full_preview) 
-    {
+    if (is_full_preview) {
         if (d.attributes) {
             print_nodes(" %s", d.attributes, sep: " ");
         }
@@ -381,7 +371,8 @@ fn void print_decl_callable(AstCallable* d, bool is_full_preview)
     }
 }
 
-fn String strip_path(FzfSettings* settings, String path) {
+fn String strip_path(FzfSettings* settings, String path)
+{
     String result = path;
     if (settings.project_path && path.starts_with(settings.project_path)) {
         result = path[settings.project_path.len..];
@@ -400,7 +391,6 @@ fn void? print_preview(
     FzfSettings* settings, LspProject* proj, List{ModuleDecl} declarations, bool is_full_preview
 ) @local
 {
-
     SymbolItem* sym = proj.modules.first(settings.module_filter);
     if (sym == null) {
         io::printfn("module not found: %s", settings.module_filter);
@@ -414,7 +404,9 @@ fn void? print_preview(
     }
     io::printfn("/*             FILES           */");
 
-    for(sym = proj.modules.first(settings.module_filter); sym; sym = proj.modules.next(sym)) {
+    for (sym = proj.modules.first(settings.module_filter);
+         sym != null;
+         sym = proj.modules.next(sym)) {
         AstModule* mod = sym.ptr.mod;
 
         io::printf("// %s", mod.value);
@@ -429,39 +421,30 @@ fn void? print_preview(
     foreach (d : declarations) {
         if (d.decl == null) continue;
 
-        switch (d.decl.type) {
-            case DEF:
-                print_decl_def((AstTypeDef*)d.decl, is_full_preview);
-            case DISTINCT:
-                print_decl_distinct((AstTypeDef*)d.decl, is_full_preview);
-            case ENUM:
-            case FAULT:
-                print_decl_enum((AstTypeDefEnumerable*)d.decl, is_full_preview);
-            case CONST:
-                print_decl_const((AstTypeDef*)d.decl, is_full_preview);
-            case STRUCT:
-            case BITSTRUCT:
-            case UNION:
-                print_decl_struct((AstTypeDefStructural*)d.decl, is_full_preview);
-            default:
-                // io::printfn("UNKN %s:%s",d.decl.type, d.decl.value);
-                continue;
+        if (d.decl.type == TokenType.DEF) {
+            print_decl_def((AstTypeDef*)d.decl, is_full_preview);
+        } else if (d.decl.type == TokenType.DISTINCT) {
+            print_decl_distinct((AstTypeDef*)d.decl, is_full_preview);
+        } else if (d.decl.type == TokenType.ENUM || d.decl.type == TokenType.FAULT) {
+            print_decl_enum((AstTypeDefEnumerable*)d.decl, is_full_preview);
+        } else if (d.decl.type == TokenType.CONST) {
+            print_decl_const((AstTypeDef*)d.decl, is_full_preview);
+        } else if (d.decl.type == TokenType.STRUCT ||
+                   d.decl.type == TokenType.BITSTRUCT ||
+                   d.decl.type == TokenType.UNION) {
+            print_decl_struct((AstTypeDefStructural*)d.decl, is_full_preview);
+        } else {
+            continue;
         }
-
     }
 
     io::printfn("\n\n/*             CALLABLE           */");
     foreach (d : declarations) {
         if (d.decl == null) continue;
 
-        switch (d.decl.type) {
-            case FN:
-            case MACRO:
-                print_decl_callable((AstCallable*)d.decl, is_full_preview);
-            default:
-                continue;
+        if (d.decl.type == TokenType.FN || d.decl.type == TokenType.MACRO) {
+            print_decl_callable((AstCallable*)d.decl, is_full_preview);
         }
-
     }
 }
 
@@ -473,39 +456,22 @@ fn int cmp_decl(ModuleDecl a, ModuleDecl b) @private
         if (a.decl != null && b.decl == null) return 1;
         return 0;
     }
+
     if (a.decl.type == b.decl.type) {
         return cmp_str(a.decl.value, b.decl.value);
     }
-    bool is_comparable_type = false;
-    switch (a.decl.type) {
-        case FN:
-        case MACRO:
-            switch (b.decl.type) {
-                case FN:
-                case MACRO:
-                    is_comparable_type = true;
-                default:
-                    break;
-            }
-        case STRUCT:
-        case DEF:
-        case DISTINCT:
-            switch (b.decl.type) {
-                case STRUCT:
-                case DEF:
-                case DISTINCT:
-                    is_comparable_type = true;
-                default:
-                    break;
-            }
-        default:
-            break;
-    }
 
-    if (is_comparable_type) {
+    bool a_callable = a.decl.type == TokenType.FN || a.decl.type == TokenType.MACRO;
+    bool b_callable = b.decl.type == TokenType.FN || b.decl.type == TokenType.MACRO;
+    bool a_named = a.decl.type == TokenType.STRUCT ||
+                   a.decl.type == TokenType.DEF ||
+                   a.decl.type == TokenType.DISTINCT;
+    bool b_named = b.decl.type == TokenType.STRUCT ||
+                   b.decl.type == TokenType.DEF ||
+                   b.decl.type == TokenType.DISTINCT;
+
+    if ((a_callable && b_callable) || (a_named && b_named)) {
         return cmp_str(a.decl.value, b.decl.value);
-    } else {
-        return a.decl.type - b.decl.type;
     }
-
+    return (int)a.decl.type - (int)b.decl.type;
 }

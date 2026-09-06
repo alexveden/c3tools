@@ -1,26 +1,41 @@
 {
   "langrev": "1",
-  "warnings":  [ "no-unused" ],
-  "dependency-search-paths":  [ "lib" ],
-  "dependencies":  [  ],
-  "authors":  [ "Alex Veden <i@alexveden.com>" ],
+  "warnings": [
+    "no-unused"
+  ],
+  "dependency-search-paths": [
+    "lib"
+  ],
+  "dependencies": [],
+  "authors": [
+    "Alex Veden <i@alexveden.com>"
+  ],
   "version": "0.1.0",
-  "sources":  [ "lib/**" ],
-  "test-sources":  [ "test/**" ],
+  "sources": [
+    "lib/**"
+  ],
+  "test-sources": [
+    "test/**"
+  ],
   "output": "build",
-  "exec": ["c3c compile-run c3fmt_gentests.c3 ../lib/**"],
   "targets": {
     "c3fmt": {
       "type": "executable",
-      "sources":  [ "src/c3fmt/c3fmt.c3" ]
+      "sources": [
+        "src/c3fmt/c3fmt.c3"
+      ]
     },
     "c3fzf": {
       "type": "executable",
-      "sources":  [ "src/c3fzf/c3fzf.c3" ]
+      "sources": [
+        "src/c3fzf/c3fzf.c3"
+      ]
     },
     "c3test": {
       "type": "executable",
-      "sources":  [ "src/examples/c3test.c3" ]
+      "sources": [
+        "src/examples/c3test.c3"
+      ]
     }
   },
   "cpu": "generic",

@@ -32,7 +32,7 @@ fn void test_symhash()
 {
 
     SymbolCache2 cache;
-    cache.init(allocator::heap(), 16)!!;
+    cache.init(mem, 16)!!;
     SymbolItem2* items = cache.items;
     defer cache.free();
 
@@ -45,7 +45,7 @@ fn void test_symhash()
     test::eq(((ZString)&items[0].name).str_view(), "bar");
     test::eq(((ZString)&items[1].name).str_view(), "foo");
 
-    test::eq(cache.items_len, 2);
+    test::eq(cache.items_len, 2u);
 }
 
 fn void test_symhash_cmp()
@@ -58,10 +58,10 @@ fn void test_symhash_cmp()
     String ascii = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz:";
 
     for (int i = 0; i < 1000; i++) {
-        mem::set(&it1.name, 0, $sizeof(it1.name));
-        mem::set(&it2.name, 0, $sizeof(it1.name));
+        mem::set(&it1.name, 0, 32);
+        mem::set(&it2.name, 0, 32);
 
-        int len = random::rand_in_range(1, $sizeof(it1.name) - 1);
+        int len = random::rand_in_range(1, 32 - 1);
 
         for (int z = 0; z < len; z++) {
             it1.name[z] = ascii[random::rand(ascii.len)];
@@ -105,19 +105,19 @@ fn void test_symhash_starts_with()
     // String ascii = "123456789";
 
     for (int i = 0; i < 1000; i++) {
-        mem::set(&it1.name, 0, $sizeof(it1.name));
-        mem::set(&it2.name, 0, $sizeof(it1.name));
+        mem::set(&it1.name, 0, 32);
+        mem::set(&it2.name, 0, 32);
 
-        int len = random::rand_in_range(1, $sizeof(it1.name) - 2);
+        int len = random::rand_in_range(1, 32 - 2);
         // int len = 3;
 
-        it1.name_len = len;
+        it1.name_len = (uint)len;
         for (int z = 0; z < len; z++) {
             it1.name[z] = ascii[random::rand(ascii.len)];
         }
 
         int len2 = random::rand_in_range(1, len + 1);
-        it2.name_len = len2;
+        it2.name_len = (uint)len2;
         for (int z = 0; z < len2; z++) {
             it2.name[z] = it1.name[z];
         }
@@ -140,7 +140,7 @@ fn void test_symhash_find_iter()
 {
 
     SymbolCache2 cache;
-    cache.init(allocator::heap(), 16)!!;
+    cache.init(mem, 16)!!;
     SymbolItem2* items = cache.items;
     defer cache.free();
 
@@ -149,11 +149,11 @@ fn void test_symhash_find_iter()
     it = cache.add("bar")!!;
     it = cache.add("baz")!!;
 
-    test::eq(cache.len(), 4);
+    test::eq(cache.len(), 4u);
 
     SymbolItemIterator2 iter = cache.find("bar")!!;
     test::eq(iter.prev_item, null);
-    test::eq(iter.cursor, 1);
+    test::eq(iter.cursor, 1u);
 
     SymbolItem2* item = iter.next()!!;
     test::eq(item.str_view(), "bar");
@@ -163,14 +163,14 @@ fn void test_symhash_find_iter()
 
     // NOTE: `bar` is duplicated but different items!
     test::ne(item, item2);
-    test::@error(iter.next(), LspError.SYMBOL_NOT_FOUND);
+    test::@error(iter.next(), lsp::SYMBOL_NOT_FOUND);
 }
 
 fn void test_add_sorting()
 {
 
     SymbolCache2 cache;
-    cache.init(allocator::heap(), 16)!!;
+    cache.init(mem, 16)!!;
     SymbolItem2* items = cache.items;
     defer cache.free();
 
@@ -185,10 +185,10 @@ fn void test_add_sorting()
     cache.add("std::io::path::foo")!!;
     cache.add("std::io::pathfoo")!!;
 
-    test::eq(cache.len(), 10);
+    test::eq(cache.len(), 10u);
 
     List{String} names;
-    names.new_init();
+    names.init(mem);
     defer names.free();
 
     for(uint i = 0; i < cache.len(); i++){
@@ -213,7 +213,7 @@ fn void test_grow()
 {
 
     SymbolCache2 cache;
-    cache.init(allocator::heap(), 16)!!;
+    cache.init(mem, 16)!!;
     defer cache.free();
 
 
@@ -228,16 +228,16 @@ fn void test_grow()
 
 
     List{String} names;
-    names.new_init();
+    names.init(mem);
     defer names.free();
 
     for(uint i = 0; i < cache.len(); i++){
         names.push(cache.items[i].str_view());
     }
-    quicksort(names, &cmp_str);
+    sort::quicksort(names.entries[:names.size], &cmp_str);
 
     test::eq(cache.len(), names.len());
-    test::eq(cache.items_capacity, 115);
+    test::eq(cache.items_capacity, 115u);
 
     for (int i = 100; i >= 0; i--){
         test::eq(names[i], cache.items[i].str_view());

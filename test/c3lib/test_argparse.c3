@@ -60,7 +60,7 @@ fn void test_help_show()
     };
 
     String[] args = { "testprog", "-h" };
-    test::@error(agp.parse(args), ArgError.HELP_SHOW);
+    test::@error(agp.parse(args), argparse::HELP_SHOW);
 }
 
 fn void test_help_show_long()
@@ -76,7 +76,7 @@ fn void test_help_show_long()
     };
 
     String[] args = { "testprog", "--help" };
-    test::@error(agp.parse(args), ArgError.HELP_SHOW);
+    test::@error(agp.parse(args), argparse::HELP_SHOW);
 }
 
 fn void test_bool_flag()
@@ -270,7 +270,7 @@ fn void test_invalid_arg_short()
     };
 
     String[] args = { "testprog", "-z" };
-    test::@error(agp.parse(args), ArgError.INVALID_ARGUMENT);
+    test::@error(agp.parse(args), argparse::INVALID_ARGUMENT);
 }
 
 fn void test_invalid_arg_long()
@@ -289,7 +289,7 @@ fn void test_invalid_arg_long()
     };
 
     String[] args = { "testprog", "--zooo" };
-    test::@error(agp.parse(args), ArgError.INVALID_ARGUMENT);
+    test::@error(agp.parse(args), argparse::INVALID_ARGUMENT);
 }
 
 fn void test_missing_require_argument()
@@ -309,7 +309,7 @@ fn void test_missing_require_argument()
     };
 
     String[] args = { "testprog" };
-    test::@error(agp.parse(args), ArgError.MISSING_ARGUMENT);
+    test::@error(agp.parse(args), argparse::MISSING_ARGUMENT);
 }
 
 fn void test_missing_require_arguments_many()
@@ -336,7 +336,7 @@ fn void test_missing_require_arguments_many()
     };
 
     String[] args = { "testprog" };
-    test::@error(agp.parse(args), ArgError.MISSING_ARGUMENT);
+    test::@error(agp.parse(args), argparse::MISSING_ARGUMENT);
 }
 
 fn void test_passing_short_option_after_argument()
@@ -355,7 +355,7 @@ fn void test_passing_short_option_after_argument()
     };
 
     String[] args = { "testprog", "foo", "-f" };
-    test::@error(agp.parse(args), ArgError.INVALID_ARGUMENT);
+    test::@error(agp.parse(args), argparse::INVALID_ARGUMENT);
 }
 
 fn void test_passing_long_option_after_argument()
@@ -374,7 +374,7 @@ fn void test_passing_long_option_after_argument()
     };
 
     String[] args = { "testprog", "foo", "--flt" };
-    test::@error(agp.parse(args), ArgError.INVALID_ARGUMENT);
+    test::@error(agp.parse(args), argparse::INVALID_ARGUMENT);
 }
 
 fn void test_multiple_short_args()
@@ -423,7 +423,7 @@ fn void test_str_set_next_arg_missing_value_with_eqchar()
     };
 
     String[] args = { "testprog", "--flt=" };
-    test::@error(agp.parse(args), ArgError.ARGUMENT_VALUE);
+    test::@error(agp.parse(args), argparse::ARGUMENT_VALUE);
 }
 
 fn void test_str_set_next_arg_missing_value()
@@ -442,7 +442,7 @@ fn void test_str_set_next_arg_missing_value()
     };
 
     String[] args = { "testprog", "--flt" };
-    test::@error(agp.parse(args), ArgError.ARGUMENT_VALUE);
+    test::@error(agp.parse(args), argparse::ARGUMENT_VALUE);
 }
 
 fn void test_str_set_next_arg_is_another_option()
@@ -466,7 +466,7 @@ fn void test_str_set_next_arg_is_another_option()
     };
 
     String[] args = { "testprog", "--flt", "-a" };
-    test::@error(agp.parse(args), ArgError.ARGUMENT_VALUE);
+    test::@error(agp.parse(args), argparse::ARGUMENT_VALUE);
 }
 
 fn void test_str_set_next_arg_is_another_option_long()
@@ -490,7 +490,7 @@ fn void test_str_set_next_arg_is_another_option_long()
     };
 
     String[] args = { "testprog", "--flt", "--all" };
-    test::@error(agp.parse(args), ArgError.ARGUMENT_VALUE);
+    test::@error(agp.parse(args), argparse::ARGUMENT_VALUE);
 }
 
 fn void test_duplicated_flag()
@@ -505,7 +505,7 @@ fn void test_duplicated_flag()
     };
 
     String[] args = { "testprog", "--all", "--all" };
-    test::@error(agp.parse(args), ArgError.INVALID_ARGUMENT);
+    test::@error(agp.parse(args), argparse::INVALID_ARGUMENT);
 }
 
 fn void test_integer_option_i32()
@@ -542,7 +542,7 @@ fn void test_integer_option_parsing_error()
     };
 
     String[] args = { "testprog", "--int=a" };
-    test::@error(agp.parse(args), ArgError.ARGUMENT_VALUE);
+    test::@error(agp.parse(args), argparse::ARGUMENT_VALUE);
 }
 
 fn void test_integer_option_parsing_error_short()
@@ -561,7 +561,7 @@ fn void test_integer_option_parsing_error_short()
     };
 
     String[] args = { "testprog", "-i", "a" };
-    test::@error(agp.parse(args), ArgError.ARGUMENT_VALUE);
+    test::@error(agp.parse(args), argparse::ARGUMENT_VALUE);
 }
 
 fn void test_integer_option_u32()
@@ -578,7 +578,7 @@ fn void test_integer_option_u32()
     String[] args = { "testprog", "--int=3" };
     agp.parse(args)!!;
 
-    test::eq(val, 3);
+    test::eq(val, 3u);
     test::eq(agp.options[0]._is_present, true);
 }
 
@@ -614,7 +614,7 @@ fn void test_integer_option_u64()
     String[] args = { "testprog", "--int=3" };
     agp.parse(args)!!;
 
-    test::eq(val, 3);
+    test::eq(val, 3u);
     test::eq(agp.options[0]._is_present, true);
 }
 
@@ -668,7 +668,7 @@ fn void test_float_option_f64_nan()
     String[] args = { "testprog", "--float=nan" };
     agp.parse(args)!!;
 
-    test::eq_approx(val, double.nan);
+    test::eq_approx(val, double::nan);
     test::eq(agp.options[0]._is_present, true);
 }
 
@@ -718,7 +718,7 @@ fn void test_empty_argument()
     };
 
     String[] args = { "testprog", "" };
-    test::@error(agp.parse(args), ArgError.INVALID_ARGUMENT);
+    test::@error(agp.parse(args), argparse::INVALID_ARGUMENT);
 }
 
 fn void test_multi_arguments_double_dash()
@@ -953,7 +953,7 @@ fn void test_custom_type_callback_str_type_bad_arg()
     };
 
     String[] args = { "testprog", "--flt=" };
-    test::@error(agp.parse(args), ArgError.ARGUMENT_VALUE);
+    test::@error(agp.parse(args), argparse::ARGUMENT_VALUE);
 }
 
 fn void test_custom_type_callback_bool()
@@ -1029,7 +1029,7 @@ fn void test_bool_flag_unset_no_short()
     test::eq(val, true);
     test::eq(agp.options[0]._is_present, false);
 
-    test::@error(agp.parse(args), ArgError.INVALID_ARGUMENT);
+    test::@error(agp.parse(args), argparse::INVALID_ARGUMENT);
 }
 
 fn void test_bool_flag_unset_has_arg()
@@ -1090,7 +1090,7 @@ fn void test_custom_type_callback_int_array()
 {
 
     List{int} numbers;
-    numbers.new_init(); 
+    numbers.init(mem); 
     defer numbers.free();
 
     argparse::ArgParse agp = {
@@ -1102,8 +1102,8 @@ fn void test_custom_type_callback_int_array()
                 .allow_many = true,
                 .callback = fn void? (ArgOpt* opt, String value) {
                     io::printfn("value: %s", value);
-                    List{int} * ctx = anycast(opt.value, List(<int>))!;
-                    int val = value.to_integer(int)!;
+                    List{int} * ctx = anycast(opt.value, List{int})!;
+                    int val = string::to_integer{int}(value)!;
                     ctx.push(val);
                 }
             },
@@ -1128,7 +1128,7 @@ fn void test_custom_type_callback_without_allowing_many()
 {
 
     List{int} numbers;
-    numbers.new_init(); 
+    numbers.init(mem); 
     defer numbers.free();
 
     argparse::ArgParse agp = {
@@ -1139,8 +1139,8 @@ fn void test_custom_type_callback_without_allowing_many()
                 .value = &numbers,
                 .callback = fn void? (ArgOpt* opt, String value) {
                     io::printfn("value: %s", value);
-                    List{int} * ctx = anycast(opt.value, List(<int>))!;
-                    int val = value.to_integer(int)!;
+                    List{int} * ctx = anycast(opt.value, List{int})!;
+                    int val = string::to_integer{int}(value)!;
                     ctx.push(val);
                 }
             },
@@ -1151,14 +1151,14 @@ fn void test_custom_type_callback_without_allowing_many()
     test::eq(numbers.len(), 0);
     test::eq(agp.options[0]._is_present, false);
 
-    test::@error(agp.parse(args), ArgError.INVALID_ARGUMENT);
+    test::@error(agp.parse(args), argparse::INVALID_ARGUMENT);
 }
 
 fn void test_argparse_next_no_args()
 {
 
     List{String} args;
-    args.new_init(); 
+    args.init(mem); 
     defer args.free();
 
     argparse::ArgParse agp;
@@ -1178,7 +1178,7 @@ fn void test_argparse_next_short_arg()
 {
 
     List{String} args;
-    args.new_init(); 
+    args.init(mem); 
     defer args.free();
 
     argparse::ArgParse agp;
@@ -1199,7 +1199,7 @@ fn void test_argparse_next_short_and_long_arg()
 {
 
     List{String} args;
-    args.new_init(); 
+    args.init(mem); 
     defer args.free();
 
     argparse::ArgParse agp;
@@ -1222,7 +1222,7 @@ fn void test_argparse_next_short_and_long_arg_eq()
 {
 
     List{String} args;
-    args.new_init(); 
+    args.init(mem); 
     defer args.free();
 
     argparse::ArgParse agp;
@@ -1246,7 +1246,7 @@ fn void test_argparse_next_empty_value()
     argparse::ArgParse agp;
 
     String[] argv = { "testprog", ""};
-    test::@error(agp.next(argv), ArgError.INVALID_ARGUMENT);
+    test::@error(agp.next(argv), argparse::INVALID_ARGUMENT);
 }
 
 fn void test_argparse_next__empty_eq()
@@ -1254,14 +1254,14 @@ fn void test_argparse_next__empty_eq()
     argparse::ArgParse agp;
 
     String[] argv = { "testprog", "--fofo="};
-    test::@error(agp.next(argv), ArgError.INVALID_ARGUMENT);
+    test::@error(agp.next(argv), argparse::INVALID_ARGUMENT);
 }
 
 fn void test_argparse_next_all_together()
 {
 
     List{String} args;
-    args.new_init(); 
+    args.init(mem); 
     defer args.free();
 
 
@@ -1289,7 +1289,7 @@ fn void test_argparse_next_usage()
 {
 
     List{String} args;
-    args.new_init(); 
+    args.init(mem); 
     defer args.free();
 
 
@@ -1322,7 +1322,7 @@ fn void test_argparse_next_switch()
 {
 
     List{String} args;
-    args.new_init(); 
+    args.init(mem); 
     defer args.free();
 
     ArgParse agp = {
@@ -1345,7 +1345,7 @@ fn void test_argparse_next_switch()
             case "-n":
             case "--num":
                 String value = agp.next(argv)!!;
-                n_sum += value.to_integer(int)!!;
+                n_sum += string::to_integer{int}(value)!!;
             default:
                 // you may use ArgParse options only for usage display as well
                 // OR make your own usage printout

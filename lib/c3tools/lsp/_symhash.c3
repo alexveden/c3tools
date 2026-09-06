@@ -207,7 +207,7 @@ macro SymbolItemIterator2? SymbolCache2.find(
     uint pos = self._find_insert_position(&it.filter);
 
     if (pos == self.items_len || !eq_item(&items[pos].name, &it.filter)) {
-        return SYMBOL_NOT_FOUND~;
+        return lsp::SYMBOL_NOT_FOUND~;
     }
     // it.item = &items[pos];
     it.cursor = pos;
@@ -241,7 +241,7 @@ macro SymbolItem2*? SymbolItemIterator2.next(&self)
         return next;
     }
 
-    return SYMBOL_NOT_FOUND~;
+    return lsp::SYMBOL_NOT_FOUND~;
 }
 
 macro uint SymbolCache2._find_insert_position(&self, char[32]* name)

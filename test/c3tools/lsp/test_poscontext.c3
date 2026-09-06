@@ -5,7 +5,7 @@ import c3tools::ast;
 fn void test_position()
 {
     PositionContext ctx = { .cursor = {.line = 1, .col = 3} };
-    test::eq(ctx._scope_line, 0);
+    test::eq(ctx._scope_line, 0u);
 
     Token t = { .row = 0, .col = 0, .value = "{" };
     test::eq(t.value.len, 1);
@@ -236,7 +236,7 @@ fn void test_position_with_lexer_scope()
 
     AstTypeDef decl = {.src_line = 1};
     ctx.decl_scope_enter(&decl);
-    test::eq(ctx._scope_line, 1);
+    test::eq(ctx._scope_line, 1u);
 
     Token t;
     while LOOP: (lexer.next_token()) {
@@ -246,7 +246,7 @@ fn void test_position_with_lexer_scope()
     test::eq(t.value, "main");
 
     ctx.decl_scope_exit();
-    test::eq(ctx._scope_line, 0);
+    test::eq(ctx._scope_line, 0u);
 }
 
 fn void test_position_while_symbols()
@@ -254,8 +254,8 @@ fn void test_position_while_symbols()
     String code = `while(String s = foo())`;
     Lexer lexer;
     lexer::init(&lexer, code);
-    PositionContext* ctx = PositionContext.new_init(allocator::heap(), {});
-    defer ctx.free(allocator::heap());
+    PositionContext* ctx = lsp::new_PositionContext(mem, {});
+    defer ctx.free(mem);
 
     while (lexer.next_token()) ctx.tokens.push(lexer.token);
     ctx.push_local_flow(7);
@@ -263,9 +263,9 @@ fn void test_position_while_symbols()
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "s");
     test::eq(ctx.local_sym[0].kind, SymbolKind.LOCAL_VAR);
-    test::eq(ctx.local_sym[0].pos.line, 0);
-    test::eq(ctx.local_sym[0].pos.col, 13);
-    test::eq(ctx.local_sym[0].scope_depth, 7);
+    test::eq(ctx.local_sym[0].pos.line, 0u);
+    test::eq(ctx.local_sym[0].pos.col, 13u);
+    test::eq(ctx.local_sym[0].scope_depth, 7u);
     test::eq(ctx.local_sym[0].type.str, "String");
 }
 
@@ -274,8 +274,8 @@ fn void test_position_while_with_label()
     String code = `while LABEL: (String s = foo())`;
     Lexer lexer;
     lexer::init(&lexer, code);
-    PositionContext* ctx = PositionContext.new_init(allocator::heap(), {});
-    defer ctx.free(allocator::heap());
+    PositionContext* ctx = lsp::new_PositionContext(mem, {});
+    defer ctx.free(mem);
 
     while (lexer.next_token()) ctx.tokens.push(lexer.token);
     ctx.push_local_flow(7);
@@ -283,9 +283,9 @@ fn void test_position_while_with_label()
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "s");
     test::eq(ctx.local_sym[0].kind, SymbolKind.LOCAL_VAR);
-    test::eq(ctx.local_sym[0].pos.line, 0);
-    test::eq(ctx.local_sym[0].pos.col, 21);
-    test::eq(ctx.local_sym[0].scope_depth, 7);
+    test::eq(ctx.local_sym[0].pos.line, 0u);
+    test::eq(ctx.local_sym[0].pos.col, 21u);
+    test::eq(ctx.local_sym[0].scope_depth, 7u);
     test::eq(ctx.local_sym[0].type.str, "String");
 }
 
@@ -294,8 +294,8 @@ fn void test_position_while_with_try()
     String code = `while (try String s = foo())`;
     Lexer lexer;
     lexer::init(&lexer, code);
-    PositionContext* ctx = PositionContext.new_init(allocator::heap(), {});
-    defer ctx.free(allocator::heap());
+    PositionContext* ctx = lsp::new_PositionContext(mem, {});
+    defer ctx.free(mem);
 
     while (lexer.next_token()) ctx.tokens.push(lexer.token);
     ctx.push_local_flow(7);
@@ -303,8 +303,8 @@ fn void test_position_while_with_try()
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "s");
     test::eq(ctx.local_sym[0].kind, SymbolKind.LOCAL_VAR);
-    test::eq(ctx.local_sym[0].pos.line, 0);
-    test::eq(ctx.local_sym[0].scope_depth, 7);
+    test::eq(ctx.local_sym[0].pos.line, 0u);
+    test::eq(ctx.local_sym[0].scope_depth, 7u);
     test::eq(ctx.local_sym[0].type.str, "String");
 }
 
@@ -313,8 +313,8 @@ fn void test_position_while_with_catch()
     String code = `while (catch String s = foo())`;
     Lexer lexer;
     lexer::init(&lexer, code);
-    PositionContext* ctx = PositionContext.new_init(allocator::heap(), {});
-    defer ctx.free(allocator::heap());
+    PositionContext* ctx = lsp::new_PositionContext(mem, {});
+    defer ctx.free(mem);
 
     while (lexer.next_token()) ctx.tokens.push(lexer.token);
     ctx.push_local_flow(7);
@@ -322,8 +322,8 @@ fn void test_position_while_with_catch()
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "s");
     test::eq(ctx.local_sym[0].kind, SymbolKind.LOCAL_VAR);
-    test::eq(ctx.local_sym[0].pos.line, 0);
-    test::eq(ctx.local_sym[0].scope_depth, 7);
+    test::eq(ctx.local_sym[0].pos.line, 0u);
+    test::eq(ctx.local_sym[0].scope_depth, 7u);
     test::eq(ctx.local_sym[0].type.str, "String");
 }
 
@@ -332,8 +332,8 @@ fn void test_position_while_with_catch_double_variable()
     String code = `while (catch String s = foo(), int z = bar())`;
     Lexer lexer;
     lexer::init(&lexer, code);
-    PositionContext* ctx = PositionContext.new_init(allocator::heap(), {});
-    defer ctx.free(allocator::heap());
+    PositionContext* ctx = lsp::new_PositionContext(mem, {});
+    defer ctx.free(mem);
 
     while (lexer.next_token()) ctx.tokens.push(lexer.token);
     ctx.push_local_flow(7);
@@ -341,14 +341,14 @@ fn void test_position_while_with_catch_double_variable()
     test::eq(ctx.local_sym.len(), 2);
     test::eq(ctx.local_sym[0].symbol, "s");
     test::eq(ctx.local_sym[0].kind, SymbolKind.LOCAL_VAR);
-    test::eq(ctx.local_sym[0].pos.line, 0);
-    test::eq(ctx.local_sym[0].scope_depth, 7);
+    test::eq(ctx.local_sym[0].pos.line, 0u);
+    test::eq(ctx.local_sym[0].scope_depth, 7u);
     test::eq(ctx.local_sym[0].type.str, "String");
 
     test::eq(ctx.local_sym[1].symbol, "z");
     test::eq(ctx.local_sym[1].kind, SymbolKind.LOCAL_VAR);
-    test::eq(ctx.local_sym[1].pos.line, 0);
-    test::eq(ctx.local_sym[1].scope_depth, 7);
+    test::eq(ctx.local_sym[1].pos.line, 0u);
+    test::eq(ctx.local_sym[1].scope_depth, 7u);
     test::eq(ctx.local_sym[1].type.str, "int");
 }
 
@@ -357,8 +357,8 @@ fn void test_position_while_typeof()
     String code = `while ($typeof(x) z = foo())`;
     Lexer lexer;
     lexer::init(&lexer, code);
-    PositionContext* ctx = PositionContext.new_init(allocator::heap(), {});
-    defer ctx.free(allocator::heap());
+    PositionContext* ctx = lsp::new_PositionContext(mem, {});
+    defer ctx.free(mem);
 
     while (lexer.next_token()) ctx.tokens.push(lexer.token);
     ctx.push_local_flow(7);
@@ -366,8 +366,8 @@ fn void test_position_while_typeof()
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "z");
     test::eq(ctx.local_sym[0].kind, SymbolKind.LOCAL_INFER);
-    test::eq(ctx.local_sym[0].pos.line, 0);
-    test::eq(ctx.local_sym[0].scope_depth, 7);
+    test::eq(ctx.local_sym[0].pos.line, 0u);
+    test::eq(ctx.local_sym[0].scope_depth, 7u);
     test::eq(ctx.local_sym[0].type.str, "$typeof(x)");
 
 }
@@ -377,8 +377,8 @@ fn void test_position_while_ct_type()
     String code = `while ($MyType z = foo())`;
     Lexer lexer;
     lexer::init(&lexer, code);
-    PositionContext* ctx = PositionContext.new_init(allocator::heap(), {});
-    defer ctx.free(allocator::heap());
+    PositionContext* ctx = lsp::new_PositionContext(mem, {});
+    defer ctx.free(mem);
 
     while (lexer.next_token()) ctx.tokens.push(lexer.token);
     ctx.push_local_flow(7);
@@ -386,8 +386,8 @@ fn void test_position_while_ct_type()
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "z");
     test::eq(ctx.local_sym[0].kind, SymbolKind.LOCAL_VAR);
-    test::eq(ctx.local_sym[0].pos.line, 0);
-    test::eq(ctx.local_sym[0].scope_depth, 7);
+    test::eq(ctx.local_sym[0].pos.line, 0u);
+    test::eq(ctx.local_sym[0].scope_depth, 7u);
     test::eq(ctx.local_sym[0].type.str, "$MyType");
 
 }
@@ -397,8 +397,8 @@ fn void test_position_while_no_type()
     String code = `while (z = foo())`;
     Lexer lexer;
     lexer::init(&lexer, code);
-    PositionContext* ctx = PositionContext.new_init(allocator::heap(), {});
-    defer ctx.free(allocator::heap());
+    PositionContext* ctx = lsp::new_PositionContext(mem, {});
+    defer ctx.free(mem);
 
     while (lexer.next_token()) ctx.tokens.push(lexer.token);
     ctx.push_local_flow(7);
@@ -411,8 +411,8 @@ fn void test_position_if_try_infer()
     String code = `if (try z = foo())`;
     Lexer lexer;
     lexer::init(&lexer, code);
-    PositionContext* ctx = PositionContext.new_init(allocator::heap(), {});
-    defer ctx.free(allocator::heap());
+    PositionContext* ctx = lsp::new_PositionContext(mem, {});
+    defer ctx.free(mem);
 
     while (lexer.next_token()) ctx.tokens.push(lexer.token);
     ctx.push_local_flow(7);
@@ -420,8 +420,8 @@ fn void test_position_if_try_infer()
     test::eq(ctx.local_sym.len(), 1);
     test::eq(ctx.local_sym[0].symbol, "z");
     test::eq(ctx.local_sym[0].kind, SymbolKind.LOCAL_INFER);
-    test::eq(ctx.local_sym[0].pos.line, 0);
-    test::eq(ctx.local_sym[0].scope_depth, 7);
+    test::eq(ctx.local_sym[0].pos.line, 0u);
+    test::eq(ctx.local_sym[0].scope_depth, 7u);
     test::eq(ctx.local_sym[0].type.str, "foo()");
 }
 
@@ -430,8 +430,8 @@ fn void test_position_if_catch_with_comma()
     String code = `if (int a = 2, catch z = foo())`;
     Lexer lexer;
     lexer::init(&lexer, code);
-    PositionContext* ctx = PositionContext.new_init(allocator::heap(), {});
-    defer ctx.free(allocator::heap());
+    PositionContext* ctx = lsp::new_PositionContext(mem, {});
+    defer ctx.free(mem);
 
     while (lexer.next_token()) ctx.tokens.push(lexer.token);
     ctx.push_local_flow(7);
@@ -439,13 +439,13 @@ fn void test_position_if_catch_with_comma()
     test::eq(ctx.local_sym.len(), 2);
     test::eq(ctx.local_sym[0].symbol, "a");
     test::eq(ctx.local_sym[0].kind, SymbolKind.LOCAL_VAR);
-    test::eq(ctx.local_sym[0].pos.line, 0);
-    test::eq(ctx.local_sym[0].scope_depth, 7);
+    test::eq(ctx.local_sym[0].pos.line, 0u);
+    test::eq(ctx.local_sym[0].scope_depth, 7u);
     test::eq(ctx.local_sym[0].type.str, "int");
 
     test::eq(ctx.local_sym[1].symbol, "z");
     test::eq(ctx.local_sym[1].kind, SymbolKind.LOCAL_OPTIONAL);
-    test::eq(ctx.local_sym[1].pos.line, 0);
-    test::eq(ctx.local_sym[1].scope_depth, 7);
+    test::eq(ctx.local_sym[1].pos.line, 0u);
+    test::eq(ctx.local_sym[1].scope_depth, 7u);
     test::eq(ctx.local_sym[1].type.str, "foo()");
 }
